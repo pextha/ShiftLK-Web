@@ -208,7 +208,7 @@ export async function createPendingOrder(
 
   const productUrl = originUrl
     ? `${originUrl}/${locale}/products/${firstProduct.slug}`
-    : `https://shiftlk.lk/${locale}/products/${firstProduct.slug}`;
+    : `https://shiftspares.lk/${locale}/products/${firstProduct.slug}`;
 
   const whatsAppMessage = buildWhatsAppOrderMessage({
     orderCode,

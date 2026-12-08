@@ -109,7 +109,7 @@ export async function generateMetadata({
     ],
     authors: [{ name: 'ShiftLK Spares' }],
     metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL || 'https://shiftlk.lk'
+      process.env.NEXT_PUBLIC_SITE_URL || 'https://shiftspares.lk'
     ),
     openGraph: {
       title,

@@ -1,0 +1,164 @@
+name: Deploy to Namecheap
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: shiftlk_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/shiftlk_test?charset=utf8mb4
+      JWT_SECRET: ci_test_jwt_secret_value_1234567890
+      JWT_REFRESH_SECRET: ci_test_refresh_secret_value_1234567890
+      R2_ACCOUNT_ID: test
+      R2_ACCESS_KEY_ID: test
+      R2_SECRET_ACCESS_KEY: test
+      R2_BUCKET_NAME: test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run type-check
+      - run: npx vitest run tests/unit
+
+  deploy-api:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run build
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Upload backend
+        run: |
+          rsync -az --delete \
+            --exclude 'node_modules' \
+            --exclude 'tmp/' \
+            --exclude '.env' \
+            --exclude 'stderr.log' \
+            --exclude '.htaccess' \
+            --exclude 'uploads/' \
+            -e "ssh -p ${{ secrets.SSH_PORT || '21098' }}" \
+            dist prisma package.json package-lock.json \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/shiftlk-api/
+
+      - name: Install, migrate, restart
+        run: |
+          ssh -p "${{ secrets.SSH_PORT || '21098' }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
+            set -e
+            source "${{ vars.NODE_VENV_API }}"
+            cd ~/shiftlk-api
+            npm ci --omit=dev
+            npx prisma generate
+            npx prisma migrate deploy
+            mkdir -p tmp && touch tmp/restart.txt
+          '
+
+      - name: Health check
+        run: |
+          sleep 10
+          curl --fail --retry 5 --retry-delay 5 https://shiftspares.lk/api/health
+
+  deploy-web:
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      NEXT_PUBLIC_WHATSAPP_NUMBER: ${{ vars.NEXT_PUBLIC_WHATSAPP_NUMBER }}
+      NEXT_PUBLIC_ADMIN_URL: ${{ vars.NEXT_PUBLIC_ADMIN_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Assemble standalone bundle
+        run: |
+          cp -r public .next/standalone/
+          mkdir -p .next/standalone/.next
+          cp -r .next/static .next/standalone/.next/
+          test -f .next/standalone/server.js
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Upload frontend
+        run: |
+          rsync -az --delete \
+            --exclude 'tmp/' \
+            --exclude 'stderr.log' \
+            --exclude '.htaccess' \
+            --exclude '.well-known/' \
+            -e "ssh -p ${{ secrets.SSH_PORT || '21098' }}" \
+            .next/standalone/ \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/shiftlk-web/
+
+      - name: Restart
+        run: |
+          ssh -p "${{ secrets.SSH_PORT || '21098' }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            'mkdir -p ~/shiftlk-web/tmp && touch ~/shiftlk-web/tmp/restart.txt'
+
+      - name: Health check
+        run: |
+          sleep 10
+          curl --fail --retry 5 --retry-delay 5 -o /dev/null https://shiftspares.lk/
