@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
       // condition the rule also matches next/font's generated CSS and breaks
       // the Google Font URLs ("Can't resolve '@vercel/turbopack-next/...'").
       "*.css": {
-        condition: { path: /src\/app\/globals\.css$/ },
+        condition: { path: /src[\\/]app[\\/]globals\.css$/ },
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
@@ -68,7 +68,7 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
+            value: "camera=(self), microphone=(), geolocation=()",
           },
         ],
       },

@@ -12,9 +12,15 @@ async function main() {
   console.log('🌱 Starting ShiftLK Database Seeding...');
 
   // 1. Initial Admin User
-  const adminEmail = process.env.INITIAL_ADMIN_EMAIL || 'admin@shiftlk.lk';
-  const adminPassword = process.env.INITIAL_ADMIN_PASSWORD || 'ShiftAdmin@2026';
-  const adminName = process.env.INITIAL_ADMIN_NAME || 'ShiftLK Administrator';
+  const adminEmail = process.env.INITIAL_ADMIN_EMAIL?.trim() || 'admin@shiftlk.lk';
+  const adminPassword = process.env.INITIAL_ADMIN_PASSWORD?.trim();
+  const adminName = process.env.INITIAL_ADMIN_NAME?.trim() || 'ShiftLK Administrator';
+
+  if (!adminPassword || adminPassword.length < 8) {
+    throw new Error(
+      'INITIAL_ADMIN_PASSWORD environment variable (min 8 chars) is required to run the seed script.'
+    );
+  }
 
   const passwordHash = await bcrypt.hash(adminPassword, 10);
 

@@ -28,9 +28,9 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET must be at least 16 characters'),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
-  INITIAL_ADMIN_EMAIL: z.string().email().default('admin@shiftlk.lk'),
-  INITIAL_ADMIN_PASSWORD: z.string().default('ShiftAdmin@2026'),
-  INITIAL_ADMIN_NAME: z.string().default('ShiftLK Administrator'),
+  INITIAL_ADMIN_EMAIL: z.string().email().optional(),
+  INITIAL_ADMIN_PASSWORD: z.string().min(8).optional(),
+  INITIAL_ADMIN_NAME: z.string().optional(),
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_FILE_SIZE_MB: z.coerce.number().default(5),
   // Cloudflare R2 Object Storage (Loaded from .env)
