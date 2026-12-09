@@ -70,9 +70,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const backendUrl = process.env.NEXT_PUBLIC_API_URL
       ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/v1\/?$/, "").replace(
-          "http://localhost:",
-          "http://127.0.0.1:"
-        )
+        "http://localhost:",
+        "http://127.0.0.1:"
+      )
       : "http://127.0.0.1:4000";
     return [
       {
@@ -84,3 +84,5 @@ const nextConfig: NextConfig = {
 };
 
 export default withNextIntl(nextConfig);
+
+
