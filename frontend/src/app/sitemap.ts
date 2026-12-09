@@ -3,7 +3,7 @@ import { SEED_RAW_PRODUCTS } from '@/lib/db/seed-data';
 import { getProducts } from '@/services/productService';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://shiftlk.lk';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://shiftspares.lk';
   const locales = ['en', 'si', 'ta'];
   const staticRoutes = ['', '/products', '/track-order', '/about', '/delivery', '/returns', '/contact'];
 

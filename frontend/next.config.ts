@@ -1,9 +1,12 @@
+import path from "path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  output: "standalone",
+  outputFileTracingRoot: path.join(__dirname),
   devIndicators: false,
   reactStrictMode: false,
   experimental: {
@@ -31,7 +34,11 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**.shiftlk.lk",
+        hostname: "shiftspares.lk",
+      },
+      {
+        protocol: "https",
+        hostname: "**.shiftspares.lk",
       },
       {
         protocol: "https",
@@ -74,6 +81,15 @@ const nextConfig: NextConfig = {
         "http://127.0.0.1:"
       )
       : "http://127.0.0.1:4000";
+
+    // In production the API lives on the same host (https://shiftspares.lk/api) and the
+    // web server routes /api/* straight to the backend app. Proxying to our own
+    // origin would loop if a request ever reached Next.js, so skip the rewrite.
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
+    if (siteUrl && backendUrl.replace(/\/$/, "") === siteUrl) {
+      return [];
+    }
+
     return [
       {
         source: "/api/v1/:path*",

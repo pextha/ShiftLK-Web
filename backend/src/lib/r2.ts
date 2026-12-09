@@ -19,7 +19,7 @@ export const r2Client = new S3Client({
 
 /**
  * Returns the public CDN URL for an R2 object key.
- * If R2_PUBLIC_DOMAIN is configured (e.g. https://media.shiftlk.lk or https://pub-xxx.r2.dev),
+ * If R2_PUBLIC_DOMAIN is configured (e.g. https://media.shiftspares.lk or https://pub-xxx.r2.dev),
  * returns the full CDN URL. Otherwise falls back to the backend media streaming proxy.
  */
 export function formatR2PublicUrl(key: string): string {

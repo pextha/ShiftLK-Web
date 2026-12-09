@@ -1,14 +1,13 @@
 # ShiftLK Spares — Deployment Guide (Namecheap cPanel)
 
-This guide explains how to deploy **both** the Next.js frontend and the Express backend as **Node.js apps on Namecheap shared hosting (cPanel)**, with the database on Namecheap's MySQL server and media on Cloudflare R2. It ends with a GitHub Actions CI/CD workflow that deploys automatically on every push to `main`.
+This guide explains how to deploy **both** the Next.js frontend and the Express backend as **Node.js apps on Namecheap shared hosting (cPanel)**, served from a single domain (the backend lives at `shiftspares.lk/api`), with the database on Namecheap's MySQL server and media on Cloudflare R2. It ends with a GitHub Actions CI/CD workflow that deploys automatically on every push to `main`.
 
 > Replace these placeholders everywhere in this guide:
 >
 > | Placeholder | Meaning | Example |
 > |---|---|---|
 > | `CPUSER` | Your cPanel username | `shiftlkab` |
-> | `shiftlk.lk` | Your main domain | `shiftlk.lk` |
-> | `api.shiftlk.lk` | Backend subdomain | `api.shiftlk.lk` |
+> | `shiftspares.lk` | Your main domain | `shiftspares.lk` |
 > | `SERVER_HOST` | Server hostname from Namecheap welcome email | `server123.web-hosting.com` |
 
 ---
@@ -19,7 +18,7 @@ This guide explains how to deploy **both** the Next.js frontend and the Express 
 2. [Before you start — hosting checklist](#2-before-you-start--hosting-checklist)
 3. [Required code changes before first deploy](#3-required-code-changes-before-first-deploy)
 4. [Create the MySQL database](#4-create-the-mysql-database)
-5. [Create the subdomain & SSL](#5-create-the-subdomain--ssl)
+5. [SSL & HTTPS](#5-ssl--https)
 6. [Enable SSH access](#6-enable-ssh-access)
 7. [Deploy the backend (Node.js app)](#7-deploy-the-backend-nodejs-app)
 8. [Deploy the frontend (Node.js app)](#8-deploy-the-frontend-nodejs-app)
@@ -35,10 +34,11 @@ This guide explains how to deploy **both** the Next.js frontend and the Express 
 ## 1. Architecture
 
 ```
-                         Browser
-                 ┌──────────┴───────────┐
-                 ▼                      ▼
-     https://shiftlk.lk        https://api.shiftlk.lk
+                              Browser
+                                 │
+                        https://shiftspares.lk
+                 ┌───────────────┴───────────────┐
+                 ▼ /*                            ▼ /api/*
    ┌─────────────────────┐   ┌──────────────────────┐
    │ Node.js App #1      │   │ Node.js App #2       │
    │ Next.js (standalone)│──▶│ Express + Prisma     │
@@ -48,11 +48,14 @@ This guide explains how to deploy **both** the Next.js frontend and the Express 
                      ┌──────────────────┴──────────────┐
                      ▼                                 ▼
             Namecheap MySQL (localhost)        Cloudflare R2 (media)
-            CPUSER_shiftlk                     media.shiftlk.lk
+            CPUSER_shiftlk                     media.shiftspares.lk
 ```
 
 - Both apps run under cPanel **Setup Node.js App** (CloudLinux + Phusion Passenger). Passenger starts the app, assigns the port, and restarts it when needed.
-- The admin login cookie is set by `api.shiftlk.lk` with `Domain=.shiftlk.lk` so the frontend middleware on `shiftlk.lk` can see it.
+- Both apps share **one domain**. cPanel/Passenger routes every request under `/api` to the backend app and everything else to the frontend app (longest URL path wins).
+- Because the API is same-origin, the admin login cookie is a plain host cookie on `shiftspares.lk` — no `COOKIE_DOMAIN`, and browsers make no cross-origin (CORS) requests.
+- The backend accepts requests whether Passenger forwards the `/api` prefix (`/api/v1/...`) or strips it (`/v1/...`), so no extra configuration is needed either way.
+- Optional: the API can later be moved to a subdomain (`api.shiftspares.lk`) by changing the Application URL, `NEXT_PUBLIC_API_URL`, and setting `COOKIE_DOMAIN=.shiftspares.lk` — no code changes.
 - **Builds happen on GitHub Actions (or your laptop), never on the server.** Shared hosting has low CPU/RAM limits and `next build` will usually be killed.
 
 ---
@@ -176,11 +179,12 @@ DATABASE_URL="mysql://CPUSER_shiftlk:PASSWORD@localhost:3306/CPUSER_shiftlk?char
 
 ---
 
-## 5. Create the subdomain & SSL
+## 5. SSL & HTTPS
 
-1. cPanel → **Domains** (or *Subdomains*) → create `api.shiftlk.lk`. Let cPanel choose its document root (e.g. `~/api.shiftlk.lk`).
-2. cPanel → **SSL/TLS Status** → *Run AutoSSL* → confirm both `shiftlk.lk` and `api.shiftlk.lk` show a valid certificate.
-3. Force HTTPS: cPanel → **Domains** → toggle *Force HTTPS Redirect* for both.
+No subdomain is needed — the API is served from `https://shiftspares.lk/api`.
+
+1. cPanel → **SSL/TLS Status** → *Run AutoSSL* → confirm `shiftspares.lk` (and `www.shiftspares.lk`) show a valid certificate.
+2. Force HTTPS: cPanel → **Domains** → toggle *Force HTTPS Redirect* for `shiftspares.lk`.
 
 ---
 
@@ -224,7 +228,7 @@ cPanel → **Setup Node.js App** → **Create Application**:
 | Node.js version | `20.x` (or `22.x`) |
 | Application mode | `Production` |
 | Application root | `shiftlk-api` |
-| Application URL | `api.shiftlk.lk` |
+| Application URL | `shiftspares.lk` + path **`api`** (i.e. `shiftspares.lk/api`) |
 | Application startup file | `dist/server.js` |
 
 Click **Create**. cPanel creates `~/shiftlk-api` and a virtual environment. At the top of the app page it shows a command like:
@@ -243,9 +247,8 @@ In the same app page → **Environment variables** → add:
 |---|---|
 | `NODE_ENV` | `production` |
 | `DATABASE_URL` | `mysql://CPUSER_shiftlk:PASSWORD@localhost:3306/CPUSER_shiftlk?charset=utf8mb4` |
-| `FRONTEND_ORIGIN` | `https://shiftlk.lk` |
-| `ADMIN_ORIGIN` | `https://shiftlk.lk` |
-| `COOKIE_DOMAIN` | `.shiftlk.lk` |
+| `FRONTEND_ORIGIN` | `https://shiftspares.lk` |
+| `ADMIN_ORIGIN` | `https://shiftspares.lk` |
 | `JWT_SECRET` | 64+ random hex chars (`node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`) |
 | `JWT_REFRESH_SECRET` | a **different** 64+ random hex string |
 | `JWT_ACCESS_EXPIRES_IN` | `15m` |
@@ -257,7 +260,7 @@ In the same app page → **Environment variables** → add:
 | `R2_ACCESS_KEY_ID` | from Cloudflare (new rotated token) |
 | `R2_SECRET_ACCESS_KEY` | from Cloudflare (new rotated token) |
 | `R2_BUCKET_NAME` | your bucket |
-| `R2_PUBLIC_DOMAIN` | e.g. `https://media.shiftlk.lk` |
+| `R2_PUBLIC_DOMAIN` | e.g. `https://media.shiftspares.lk` |
 
 > Don't set `PORT` — Passenger handles it.
 > Don't put a `.env` file in the repo. Variables set here are stored only on the server.
@@ -320,8 +323,10 @@ cPanel → **Setup Node.js App** → **Create Application**:
 | Node.js version | same as backend |
 | Application mode | `Production` |
 | Application root | `shiftlk-web` |
-| Application URL | `shiftlk.lk` |
+| Application URL | `shiftspares.lk` |
 | Application startup file | `server.js` |
+
+> Create the backend app (`shiftspares.lk/api`) **first**, then this one at the domain root. cPanel writes a Passenger block into `public_html/.htaccess` for this app and into `public_html/api/.htaccess` for the backend — don't edit or delete either file, and don't put other files in `public_html/api/`.
 
 > The application root must **not** be `public_html`. Use `shiftlk-web`.
 
@@ -331,10 +336,10 @@ cPanel → **Setup Node.js App** → **Create Application**:
 |---|---|
 | `NODE_ENV` | `production` |
 | `HOSTNAME` | `0.0.0.0` |
-| `NEXT_PUBLIC_SITE_URL` | `https://shiftlk.lk` |
-| `NEXT_PUBLIC_API_URL` | `https://api.shiftlk.lk/api/v1` |
+| `NEXT_PUBLIC_SITE_URL` | `https://shiftspares.lk` |
+| `NEXT_PUBLIC_API_URL` | `https://shiftspares.lk/api/v1` |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | `947XXXXXXXX` |
-| `NEXT_PUBLIC_ADMIN_URL` | `https://shiftlk.lk/admin` |
+| `NEXT_PUBLIC_ADMIN_URL` | `https://shiftspares.lk/admin` |
 
 > ⚠️ **`NEXT_PUBLIC_*` variables are baked in at build time.** They must also be set when running `next build` (locally or in GitHub Actions). Setting them only in cPanel is not enough. The `/api/v1` rewrite in `next.config.ts` is also computed at build time.
 
@@ -346,10 +351,10 @@ On your computer:
 cd frontend
 npm ci
 
-NEXT_PUBLIC_SITE_URL=https://shiftlk.lk \
-NEXT_PUBLIC_API_URL=https://api.shiftlk.lk/api/v1 \
+NEXT_PUBLIC_SITE_URL=https://shiftspares.lk \
+NEXT_PUBLIC_API_URL=https://shiftspares.lk/api/v1 \
 NEXT_PUBLIC_WHATSAPP_NUMBER=947XXXXXXXX \
-NEXT_PUBLIC_ADMIN_URL=https://shiftlk.lk/admin \
+NEXT_PUBLIC_ADMIN_URL=https://shiftspares.lk/admin \
 npm run build
 
 # Assemble the standalone bundle
@@ -363,7 +368,8 @@ Check that `.next/standalone/server.js` exists. (If it's at `.next/standalone/fr
 Upload the **contents** of `.next/standalone/` to `~/shiftlk-web`:
 
 ```bash
-rsync -avz --delete --exclude 'tmp/' \
+rsync -avz --delete \
+  --exclude 'tmp/' --exclude 'stderr.log' --exclude '.htaccess' --exclude '.well-known/' \
   -e "ssh -i ~/.ssh/shiftlk_deploy -p 21098" \
   .next/standalone/ CPUSER@SERVER_HOST:~/shiftlk-web/
 ```
@@ -430,14 +436,14 @@ After the first login, change the admin password from the admin panel.
 
 | Check | Expected |
 |---|---|
-| `https://api.shiftlk.lk/health` | `{"status":"healthy",...}` |
-| `https://api.shiftlk.lk/api/v1/products` | JSON list of products (no `cost_price`) |
-| `https://shiftlk.lk` | Storefront loads, redirects to locale if needed |
-| `https://shiftlk.lk/si`, `/ta` | Sinhala/Tamil pages render with correct fonts |
-| `https://shiftlk.lk/robots.txt` | Disallows `/admin` and `/api/` |
-| `https://shiftlk.lk/admin` | Redirects to `/admin/login` |
+| `https://shiftspares.lk/api/health` | `{"status":"healthy",...}` |
+| `https://shiftspares.lk/api/v1/products` | JSON list of products (no `cost_price`). A 404 HTML page here means `/api` is routed to the frontend — check the backend app's Application URL path |
+| `https://shiftspares.lk` | Storefront loads, redirects to locale if needed |
+| `https://shiftspares.lk/si`, `/ta` | Sinhala/Tamil pages render with correct fonts |
+| `https://shiftspares.lk/robots.txt` | Disallows `/admin` and `/api/` |
+| `https://shiftspares.lk/admin` | Redirects to `/admin/login` |
 | Log in → `/admin/dashboard` | Dashboard loads; no redirect loop |
-| Browser DevTools → Cookies | `access_token` has `HttpOnly`, `Secure`, `Domain=.shiftlk.lk` |
+| Browser DevTools → Cookies | `access_token` has `HttpOnly`, `Secure`, domain `shiftspares.lk` |
 | Upload a product image | Image appears with the R2 public URL |
 | Place a test order | Order appears in `/admin/orders` as `PENDING` |
 
@@ -449,7 +455,8 @@ After the first login, change the admin password from the admin panel.
 
 ```
 push to main
-  ├─ test      → install backend deps, start MySQL service, run Vitest
+  ├─ test      → install backend deps, start MySQL service, verify Prisma migrations,
+  │              run type-check and unit tests
   ├─ deploy-api (needs: test)
   │     build backend → rsync to ~/shiftlk-api → SSH: npm ci, prisma generate,
   │     prisma migrate deploy → restart
@@ -475,17 +482,17 @@ Repo → **Settings → Secrets and variables → Actions**.
 
 | Name | Value |
 |---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://shiftlk.lk` |
-| `NEXT_PUBLIC_API_URL` | `https://api.shiftlk.lk/api/v1` |
+| `NEXT_PUBLIC_SITE_URL` | `https://shiftspares.lk` |
+| `NEXT_PUBLIC_API_URL` | `https://shiftspares.lk/api/v1` |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | `947XXXXXXXX` |
-| `NEXT_PUBLIC_ADMIN_URL` | `https://shiftlk.lk/admin` |
+| `NEXT_PUBLIC_ADMIN_URL` | `https://shiftspares.lk/admin` |
 | `NODE_VENV_API` | `/home/CPUSER/nodevenv/shiftlk-api/20/bin/activate` |
 
 > Runtime secrets (DB password, JWT secrets, R2 keys) stay **only** in cPanel environment variables. CI never needs them.
 
 ### 11.3 Workflow file
 
-Create `.github/workflows/deploy.yml`:
+The workflow is defined in `.github/workflows/deploy.yml`:
 
 ```yaml
 name: Deploy to Namecheap
@@ -532,8 +539,10 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - run: npx prisma generate
       - run: npx prisma migrate deploy
-      - run: npm test
+      - run: npm run type-check
+      - run: npx vitest run tests/unit
 
   deploy-api:
     needs: test
@@ -556,23 +565,30 @@ jobs:
       - name: Set up SSH
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
 
       - name: Upload backend
         run: |
           rsync -az --delete \
-            --exclude 'node_modules' --exclude 'tmp/' --exclude '.env' \
-            -e "ssh -p ${{ secrets.SSH_PORT }}" \
+            --exclude 'node_modules' \
+            --exclude 'tmp/' \
+            --exclude '.env' \
+            --exclude 'stderr.log' \
+            --exclude '.htaccess' \
+            --exclude 'uploads/' \
+            -e "ssh -p ${{ secrets.SSH_PORT || '21098' }}" \
             dist prisma package.json package-lock.json \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/shiftlk-api/
 
       - name: Install, migrate, restart
         run: |
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} '
+          ssh -p "${{ secrets.SSH_PORT || '21098' }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
             set -e
-            source ${{ vars.NODE_VENV_API }}
+            source "${{ vars.NODE_VENV_API }}"
             cd ~/shiftlk-api
             npm ci --omit=dev
             npx prisma generate
@@ -583,7 +599,7 @@ jobs:
       - name: Health check
         run: |
           sleep 10
-          curl --fail --retry 5 --retry-delay 5 https://api.shiftlk.lk/health
+          curl --fail --retry 5 --retry-delay 5 https://shiftspares.lk/api/health
 
   deploy-web:
     needs: deploy-api
@@ -617,32 +633,38 @@ jobs:
       - name: Set up SSH
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
 
       - name: Upload frontend
         run: |
-          rsync -az --delete --exclude 'tmp/' \
-            -e "ssh -p ${{ secrets.SSH_PORT }}" \
+          rsync -az --delete \
+            --exclude 'tmp/' \
+            --exclude 'stderr.log' \
+            --exclude '.htaccess' \
+            --exclude '.well-known/' \
+            -e "ssh -p ${{ secrets.SSH_PORT || '21098' }}" \
             .next/standalone/ \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/shiftlk-web/
 
       - name: Restart
         run: |
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+          ssh -p "${{ secrets.SSH_PORT || '21098' }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
             'mkdir -p ~/shiftlk-web/tmp && touch ~/shiftlk-web/tmp/restart.txt'
 
       - name: Health check
         run: |
           sleep 10
-          curl --fail --retry 5 --retry-delay 5 -o /dev/null https://shiftlk.lk/
+          curl --fail --retry 5 --retry-delay 5 -o /dev/null https://shiftspares.lk/
 ```
 
 ### 11.4 Notes
 
 - **If `rsync` is not available** on the server's limited shell, replace the rsync steps with `scp -r -P 21098 ...` or an SFTP action. As a last resort, `SamKirkland/FTP-Deploy-Action` with **FTPS** (`protocol: ftps`) works, but then migrations and restarts must be done manually in cPanel.
-- **If integration tests need extra setup** (seed data, etc.), adjust the `test` job; to start simpler, run only unit tests with `npx vitest run tests/unit`.
+- **Integration tests:** The `test` job runs `npx vitest run tests/unit` along with `prisma migrate deploy` and `type-check`. Running `tests/integration/` in CI requires seeding the test DB (`npm run prisma:seed`), mocking or excluding `tests/integration/admin-r2-uploads.test.ts` (which calls live Cloudflare R2), and keeping order test payloads aligned with `orders.schema.ts`.
 - **Branch protection:** require the `test` job to pass and require PR reviews on `main`, so broken code can't deploy.
 - **Brief downtime:** `rsync --delete` replaces files while the app is running; a deploy typically causes a few seconds of errors. Acceptable for a small store; for zero-downtime you'd need release folders + symlink switching.
 
@@ -671,7 +693,8 @@ jobs:
 | `Can't reach database server at localhost:3306` | Wrong DB name/user (remember the `CPUSER_` prefix), user not added to DB, or unencoded special characters in password. |
 | `npm ci` fails with `file:..` | Monorepo self-dependency still in `backend/package.json` (§3.2). |
 | `Cloudlinux NodeJS Selector demands to store node modules ... in separate folder` | A real `node_modules` folder was uploaded to `shiftlk-api`. Delete it and run `npm ci` inside the virtual env. (The frontend standalone `node_modules` is expected — don't run NPM Install for the frontend.) |
-| Admin login works but `/admin` keeps redirecting to login | Cookie not visible to the frontend: check `COOKIE_DOMAIN=.shiftlk.lk`, both sites on HTTPS, and you're using the custom domain. |
+| Admin login works but `/admin` keeps redirecting to login | Cookie not saved: make sure `COOKIE_DOMAIN` is **not** set (or empty), the site is on HTTPS, and you're using `https://shiftspares.lk` (not `www.` or the server hostname). |
+| `/api/...` returns the storefront's 404 page | Requests aren't reaching the backend: the backend app's Application URL must be `shiftspares.lk` with path `api`; check `public_html/api/.htaccess` exists. |
 | `CORS blocked for origin` | `FRONTEND_ORIGIN` doesn't exactly match the site URL (scheme + host, no trailing slash). |
 | Everyone gets "Too many requests" | `trust proxy` not set (§3.5). |
 | Frontend shows old API URL / `localhost:4000` | `NEXT_PUBLIC_*` weren't set at **build** time (§8.2). Rebuild. |

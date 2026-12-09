@@ -34,6 +34,17 @@ const app = express();
 // Trust first reverse proxy hop (Cloudflare / Nginx / Next.js proxy)
 app.set('trust proxy', 1);
 
+// Production mounts this app at https://shiftspares.lk/api (cPanel Node.js App with a
+// URL path). Depending on how Passenger forwards sub-URI requests, the "/api"
+// prefix may arrive intact ("/api/v1/products") or stripped ("/v1/products").
+// Normalize the stripped form so the same routes work in both cases and locally.
+app.use((req, _res, next) => {
+  if (req.url === '/v1' || req.url.startsWith('/v1/') || req.url.startsWith('/v1?')) {
+    req.url = `/api${req.url}`;
+  }
+  next();
+});
+
 // Security & headers
 app.use(
   helmet({
@@ -45,8 +56,8 @@ app.use(
 const allowedOrigins = [
   env.FRONTEND_ORIGIN,
   env.ADMIN_ORIGIN,
-  'https://shiftlk.lk',
-  'https://www.shiftlk.lk',
+  'https://shiftspares.lk',
+  'https://www.shiftspares.lk',
   'http://localhost:3000',
   'http://localhost:3001',
   'http://localhost:3002',
@@ -76,7 +87,8 @@ if (env.NODE_ENV !== 'test') {
     pinoHttp({
       redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
       autoLogging: {
-        ignore: (req) => req.url === '/health' || req.url?.startsWith('/api/docs'),
+        ignore: (req) =>
+          req.url === '/health' || req.url === '/api/health' || req.url?.startsWith('/api/docs'),
       },
     })
   );
@@ -90,8 +102,8 @@ app.use(cookieParser());
 // Rate limiter for API
 app.use('/api/', apiLimiter);
 
-// Health check
-app.get('/health', (req: Request, res: Response) => {
+// Health check ("/api/health" when mounted at shiftspares.lk/api; "/health" if the prefix is stripped or locally)
+app.get(['/health', '/api/health'], (req: Request, res: Response) => {
   res.json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
