@@ -65,7 +65,7 @@ export default function Header() {
               className="flex items-center gap-1.5 text-brand-neon hover:opacity-80 transition-opacity whitespace-nowrap"
             >
               <WhatsAppIcon className="w-3.5 h-3.5 text-brand-neon shrink-0" />
-              <span>WhatsApp: 077 087 1018</span>
+              <span>WhatsApp: 077 087 10180</span>
             </a>
           </div>
         </div>
@@ -99,11 +99,10 @@ export default function Header() {
 
           {/* Desktop Navigation Links */}
           <nav
-            className={`hidden lg:flex items-center justify-center whitespace-nowrap font-semibold text-slate-300 ${
-              isIndic
-                ? 'text-[11.5px] xl:text-xs gap-2 xl:gap-3'
-                : 'text-xs xl:text-[13px] gap-2.5 xl:gap-4'
-            }`}
+            className={`hidden lg:flex items-center justify-center whitespace-nowrap font-semibold text-slate-300 ${isIndic
+              ? 'text-[11.5px] xl:text-xs gap-2 xl:gap-3'
+              : 'text-xs xl:text-[13px] gap-2.5 xl:gap-4'
+              }`}
           >
             <Link
               href="/"
