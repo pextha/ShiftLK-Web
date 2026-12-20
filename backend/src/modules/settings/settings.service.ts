@@ -1,4 +1,8 @@
 import { prisma } from '../../lib/prisma';
+import {
+  ProfitAllocationRule,
+  parseProfitAllocationRules,
+} from '../../utils/profitAllocation';
 
 export class SettingsService {
   async getPublicSettings() {
@@ -37,7 +41,10 @@ export class SettingsService {
     });
 
     return {
-      settings: setting,
+      settings: {
+        ...setting,
+        profitAllocationRules: parseProfitAllocationRules(setting.profitAllocationRules),
+      },
       deliveryZones: deliveryZones.map((z) => ({
         ...z,
         baseFee: Number(z.baseFee),
@@ -54,8 +61,14 @@ export class SettingsService {
     bankAccountName?: string;
     bankAccountNumber?: string;
     bankBranch?: string;
+    profitAllocationRules?: ProfitAllocationRule[];
   }) {
-    return prisma.systemSetting.upsert({
+    const serializedRules =
+      data.profitAllocationRules !== undefined
+        ? JSON.stringify(data.profitAllocationRules)
+        : undefined;
+
+    const updated = await prisma.systemSetting.upsert({
       where: { id: 'default' },
       create: {
         id: 'default',
@@ -66,6 +79,7 @@ export class SettingsService {
         bankAccountName: data.bankAccountName ?? 'K P T Premawansha',
         bankAccountNumber: data.bankAccountNumber ?? '89771480',
         bankBranch: data.bankBranch ?? 'Kesbawa',
+        ...(serializedRules !== undefined && { profitAllocationRules: serializedRules }),
       },
       update: {
         ...(data.defaultLowStockAlert !== undefined && { defaultLowStockAlert: data.defaultLowStockAlert }),
@@ -75,8 +89,14 @@ export class SettingsService {
         ...(data.bankAccountName !== undefined && { bankAccountName: data.bankAccountName }),
         ...(data.bankAccountNumber !== undefined && { bankAccountNumber: data.bankAccountNumber }),
         ...(data.bankBranch !== undefined && { bankBranch: data.bankBranch }),
+        ...(serializedRules !== undefined && { profitAllocationRules: serializedRules }),
       },
     });
+
+    return {
+      ...updated,
+      profitAllocationRules: parseProfitAllocationRules(updated.profitAllocationRules),
+    };
   }
 
   async updateDeliveryZone(id: string, data: {

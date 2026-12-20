@@ -20,6 +20,8 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Table as TableIcon,
+  Settings,
+  PieChart,
 } from 'lucide-react';
 import {
   BarChart,
@@ -32,18 +34,44 @@ import {
   Legend,
 } from 'recharts';
 import { apiClient } from '@/lib/api-client';
+import { useAuth } from '@/lib/auth-context';
 import { formatLKR, cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import ProfitAllocationSettingsModal from '@/components/admin/ProfitAllocationSettingsModal';
+import {
+  DEFAULT_PROFIT_ALLOCATION_RULES,
+  ProfitAllocationItem,
+  ProfitAllocationRule,
+  formatRuleSummary,
+  getProfitColorTheme,
+} from '@/lib/profit-allocation';
 
 type ReportPeriod = 'daily' | 'weekly' | 'this_month' | 'monthly' | 'all';
 type BreakdownGranularity = 'daily' | 'weekly' | 'monthly';
 
+function getCategoryIcon(category?: string, className = 'w-5 h-5') {
+  switch (category) {
+    case 'reinvest':
+      return <Rocket className={className} />;
+    case 'salary':
+      return <Users className={className} />;
+    case 'reserve':
+      return <ShieldAlert className={className} />;
+    case 'tax':
+      return <Landmark className={className} />;
+    default:
+      return <PieChart className={className} />;
+  }
+}
+
 export default function ReportsPage() {
+  const { isAdmin } = useAuth();
   const [period, setPeriod] = useState<ReportPeriod>('this_month');
   const [selectedMonth, setSelectedMonth] = useState<string>('');
   const [granularity, setGranularity] = useState<BreakdownGranularity>('daily');
+  const [isSplitSettingsOpen, setIsSplitSettingsOpen] = useState(false);
 
   const queryParams = selectedMonth
     ? `month=${encodeURIComponent(selectedMonth)}`
@@ -54,10 +82,16 @@ export default function ReportsPage() {
     queryFn: () => apiClient<any>(`/api/v1/admin/analytics/reports?${queryParams}`),
   });
 
+  const allocationRules: ProfitAllocationRule[] =
+    Array.isArray(reportData?.allocationRules) && reportData.allocationRules.length > 0
+      ? reportData.allocationRules
+      : DEFAULT_PROFIT_ALLOCATION_RULES;
+
   const summary = reportData?.summary;
   const allocation = summary?.allocation || {
     distributableProfit: 0,
     deficit: 0,
+    items: allocationRules.map((r) => ({ ...r, amount: 0 })),
     reinvest50: 0,
     salaryTotal30: 0,
     pathumSalary15: 0,
@@ -65,6 +99,12 @@ export default function ReportsPage() {
     reserve10: 0,
     taxBills10: 0,
   };
+  const allocationItems: ProfitAllocationItem[] =
+    Array.isArray(allocation.items) && allocation.items.length > 0
+      ? allocation.items
+      : allocationRules.map((r) => ({ ...r, amount: 0 }));
+
+  const ruleSummaryText = formatRuleSummary(allocationRules);
   const hideProfit = Boolean(reportData?.hideProfit);
   const dailyTimeline = reportData?.dailyTimeline || reportData?.timeline || [];
   const weeklyTimeline = reportData?.weeklyTimeline || [];
@@ -77,20 +117,20 @@ export default function ReportsPage() {
     granularity === 'weekly'
       ? weeklyTimeline
       : granularity === 'monthly'
-      ? monthlyTimeline
-      : dailyTimeline;
+        ? monthlyTimeline
+        : dailyTimeline;
 
   const periodLabel = selectedMonth
     ? `Month: ${selectedMonth}`
     : period === 'daily'
-    ? 'Today (Daily)'
-    : period === 'weekly'
-    ? 'Last 7 Days (Weekly)'
-    : period === 'this_month'
-    ? 'This Calendar Month'
-    : period === 'all'
-    ? 'All-Time'
-    : 'Last 30 Days';
+      ? 'Today (Daily)'
+      : period === 'weekly'
+        ? 'Last 7 Days (Weekly)'
+        : period === 'this_month'
+          ? 'This Calendar Month'
+          : period === 'all'
+            ? 'All-Time'
+            : 'Last 30 Days';
 
   const handlePrint = () => {
     window.print();
@@ -107,21 +147,20 @@ export default function ReportsPage() {
       ...(hideProfit
         ? []
         : [
-            ['Cost of Goods Sold - COGS (LKR)', summary.cogs],
-            ['Gross Profit (LKR)', summary.grossProfit],
-            ['Gross Margin %', `${summary.grossMarginPercent}%`],
-            ['Total Operating Expenses (LKR)', summary.totalExpenses],
-            ['Net Profit / Shudda Labaya (LKR)', summary.netProfit],
-            ['Net Margin %', `${summary.netMarginPercent}%`],
-            [],
-            ['--- 50 / 30 / 10 / 10 CO-FOUNDER PROFIT ALLOCATION ---', 'Amount (LKR)', 'Share %'],
-            ['Reinvest (Stock, Marketing, Growth)', allocation.reinvest50, '50%'],
-            ['Total Partner Salaries (Both Co-Founders)', allocation.salaryTotal30, '30%'],
-            ['  -> Pathum Theekshana (Salary Share)', allocation.pathumSalary15, '15%'],
-            ['  -> Sachin Jayangana (Salary Share)', allocation.sachinSalary15, '15%'],
-            ['Reserve / Emergency Fund', allocation.reserve10, '10%'],
-            ['Tax / Bills Reserve', allocation.taxBills10, '10%'],
+          ['Cost of Goods Sold - COGS (LKR)', summary.cogs],
+          ['Gross Profit (LKR)', summary.grossProfit],
+          ['Gross Margin %', `${summary.grossMarginPercent}%`],
+          ['Total Operating Expenses (LKR)', summary.totalExpenses],
+          ['Net Profit / Shudda Labaya (LKR)', summary.netProfit],
+          ['Net Margin %', `${summary.netMarginPercent}%`],
+          [],
+          [`--- ${ruleSummaryText} PROFIT ALLOCATION ---`, 'Amount (LKR)', 'Share %'],
+          ...allocationItems.map((item) => [
+            `"${item.name.replace(/"/g, '""')}"`,
+            item.amount,
+            `${item.percentage}%`,
           ]),
+        ]),
       [],
       [
         `--- ${granularity.toUpperCase()} BREAKDOWN ---`,
@@ -130,35 +169,34 @@ export default function ReportsPage() {
         ...(hideProfit
           ? []
           : [
-              'COGS',
-              'Gross Profit',
-              'Expenses',
-              'Net Profit',
-              'Reinvest (50%)',
-              'Pathum Salary (15%)',
-              'Sachin Salary (15%)',
-              'Emergency Reserve (10%)',
-              'Tax/Bills Reserve (10%)',
-            ]),
+            'COGS',
+            'Gross Profit',
+            'Expenses',
+            'Net Profit',
+            ...allocationRules.map(
+              (r) => `"${r.name.replace(/"/g, '""')} (${r.percentage}%)"`
+            ),
+          ]),
       ],
-      ...activeTimeline.map((row: any) => [
-        row.label || row.date,
-        row.ordersCount,
-        row.revenue,
-        ...(hideProfit
-          ? []
-          : [
+      ...activeTimeline.map((row: any) => {
+        const rowItems: ProfitAllocationItem[] = row.allocation?.items || [];
+        return [
+          row.label || row.date,
+          row.ordersCount,
+          row.revenue,
+          ...(hideProfit
+            ? []
+            : [
               row.cogs,
               row.grossProfit,
               row.expenses,
               row.netProfit,
-              row.allocation?.reinvest50 ?? 0,
-              row.allocation?.pathumSalary15 ?? 0,
-              row.allocation?.sachinSalary15 ?? 0,
-              row.allocation?.reserve10 ?? 0,
-              row.allocation?.taxBills10 ?? 0,
+              ...allocationRules.map(
+                (r) => rowItems.find((ri) => ri.id === r.id)?.amount ?? 0
+              ),
             ]),
-      ]),
+        ];
+      }),
     ];
 
     const csvContent =
@@ -185,7 +223,7 @@ export default function ReportsPage() {
             Sales, Net Profit & Co-Founder Split
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Daily, weekly & monthly sales, net profit after all expenses, and 50/30/10/10 partner salary allocation.
+            Daily, weekly & monthly sales, net profit after all expenses, and customizable ({ruleSummaryText}) profit allocation.
           </p>
         </div>
 
@@ -240,6 +278,18 @@ export default function ReportsPage() {
               </button>
             )}
           </div>
+
+          {isAdmin && !hideProfit && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsSplitSettingsOpen(true)}
+              className="gap-1.5 text-xs border-brand-neon/40 text-brand-neon hover:bg-brand-neon/10 hover:text-brand-neon"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              Split Settings
+            </Button>
+          )}
 
           <Button
             variant="outline"
@@ -387,29 +437,43 @@ export default function ReportsPage() {
         </Card>
       </div>
 
-      {/* 50 / 30 / 10 / 10 Co-Founder Profit Allocation & Salary Split Section */}
+      {/* Customizable Profit Allocation & Partner Split Section */}
       {!hideProfit && (
         <Card className="p-6 sm:p-7 border-brand-neon/30 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-neon/15 border border-brand-neon/30 text-brand-neon text-[10px] font-black uppercase tracking-wider mb-1.5">
                 <Users className="w-3 h-3" />
-                Co-Founder Profit Distribution ({periodLabel})
+                Co-Founder & Custom Profit Distribution ({periodLabel})
               </div>
               <h2 className="text-lg sm:text-xl font-black text-white">
-                ශුද්ධ ලාභය බෙදී යන ආකාරය (50% / 30% / 10% / 10% Rule)
+                ශුද්ධ ලාභය බෙදී යන ආකාරය ({ruleSummaryText} Rule)
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
                 Calculated from Net Profit ({formatLKR(summary?.netProfit ?? 0)}) after deducting item costs ({formatLKR(summary?.cogs ?? 0)}) and all expenses ({formatLKR(summary?.totalExpenses ?? 0)}).
               </p>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2.5 text-right shrink-0">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Distributable Net Profit
-              </div>
-              <div className="text-xl font-black text-brand-neon font-mono">
-                {formatLKR(allocation.distributableProfit)}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setIsSplitSettingsOpen(true)}
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-brand-neon/40 hover:border-brand-neon text-brand-neon text-xs font-black transition-all cursor-pointer print:hidden"
+                  title="Edit profit split percentages or add a new percentage share"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span>Edit Percentages</span>
+                </button>
+              )}
+
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2.5 text-right shrink-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Distributable Net Profit
+                </div>
+                <div className="text-xl font-black text-brand-neon font-mono">
+                  {formatLKR(allocation.distributableProfit)}
+                </div>
               </div>
             </div>
           </div>
@@ -427,174 +491,82 @@ export default function ReportsPage() {
             </div>
           )}
 
-          {/* Visual Proportion Bar */}
+          {/* Dynamic Visual Proportion Bar */}
           <div className="space-y-2">
             <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-slate-900 border border-slate-800">
-              <div
-                style={{ width: '50%' }}
-                className="bg-brand-neon h-full"
-                title="50% Reinvest (Stock, Marketing, Growth)"
-              />
-              <div
-                style={{ width: '15%' }}
-                className="bg-emerald-400 h-full border-l border-slate-950"
-                title="15% Salary - Pathum Theekshana"
-              />
-              <div
-                style={{ width: '15%' }}
-                className="bg-cyan-400 h-full border-l border-slate-950"
-                title="15% Salary - Sachin Jayangana"
-              />
-              <div
-                style={{ width: '10%' }}
-                className="bg-amber-400 h-full border-l border-slate-950"
-                title="10% Reserve / Emergency Fund"
-              />
-              <div
-                style={{ width: '10%' }}
-                className="bg-purple-400 h-full border-l border-slate-950"
-                title="10% Tax / Bills Reserve"
-              />
+              {allocationItems.map((item, idx) => {
+                const theme = getProfitColorTheme(item.color);
+                if (item.percentage <= 0) return null;
+                return (
+                  <div
+                    key={item.id}
+                    style={{ width: `${item.percentage}%` }}
+                    className={cn(
+                      theme.bar,
+                      'h-full',
+                      idx > 0 && 'border-l border-slate-950'
+                    )}
+                    title={`${item.percentage}% ${item.name}`}
+                  />
+                );
+              })}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-semibold">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-brand-neon inline-block" />
-                50% Reinvest
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" />
-                15% Pathum Theekshana
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block" />
-                15% Sachin Jayangana
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block" />
-                10% Emergency Reserve
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block" />
-                10% Tax / Bills
-              </span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-400 font-semibold">
+              {allocationItems.map((item) => {
+                const theme = getProfitColorTheme(item.color);
+                return (
+                  <span key={item.id} className="flex items-center gap-1.5">
+                    <span className={cn('w-2.5 h-2.5 rounded-sm inline-block', theme.bar)} />
+                    {item.percentage}% {item.name}
+                  </span>
+                );
+              })}
             </div>
           </div>
 
-          {/* 4 Allocation Buckets Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            {/* Bucket 1: 50% Reinvest */}
-            <div className="p-5 rounded-2xl bg-slate-900 border border-brand-neon/30 flex flex-col justify-between space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-neon/20 text-brand-neon font-black text-xs">
-                  50% Share
-                </span>
-                <Rocket className="w-5 h-5 text-brand-neon" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  Reinvest (Stock, Marketing, Growth)
-                </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  අලුත් තොග, ප්‍රචාරණය සහ ව්‍යාපාර වර්ධනයට
-                </p>
-              </div>
-              <div className="pt-2 border-t border-slate-800">
-                <div className="text-2xl font-black text-brand-neon font-mono">
-                  {formatLKR(allocation.reinvest50)}
-                </div>
-              </div>
-            </div>
-
-            {/* Bucket 2: 30% Co-Founder Salaries (Pathum 15% + Sachin 15%) */}
-            <div className="p-5 rounded-2xl bg-slate-900 border border-emerald-500/40 md:col-span-2 xl:col-span-1 flex flex-col justify-between space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-black text-xs">
-                  30% Total (15% × 2)
-                </span>
-                <Users className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  Co-Founder Salaries (2 Partners)
-                </h3>
-                <div className="text-xl font-black text-white font-mono mt-0.5">
-                  {formatLKR(allocation.salaryTotal30)}
-                </div>
-              </div>
-
-              {/* Individual Partner Cards */}
-              <div className="space-y-2 pt-2 border-t border-slate-800">
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-emerald-500/30">
+          {/* Dynamic Allocation Buckets Grid */}
+          <div
+            className={cn(
+              'grid grid-cols-1 sm:grid-cols-2 gap-4',
+              allocationItems.length <= 3
+                ? 'lg:grid-cols-3'
+                : allocationItems.length === 4
+                  ? 'xl:grid-cols-4'
+                  : 'lg:grid-cols-3 xl:grid-cols-5'
+            )}
+          >
+            {allocationItems.map((item) => {
+              const theme = getProfitColorTheme(item.color);
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    'p-5 rounded-2xl bg-slate-900 border flex flex-col justify-between space-y-3',
+                    theme.border
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={cn('px-2.5 py-0.5 rounded-full font-black text-xs', theme.badge)}>
+                      {item.percentage}% Share
+                    </span>
+                    <span className={theme.text}>{getCategoryIcon(item.category, 'w-5 h-5')}</span>
+                  </div>
                   <div>
-                    <div className="text-xs font-bold text-white">Pathum Theekshana</div>
-                    <div className="text-[10px] text-emerald-400 font-semibold">
-                      Co-Founder • 15% Net Profit
+                    <h3 className="text-sm font-bold text-white leading-snug">{item.name}</h3>
+                    {item.subtitle && (
+                      <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                        {item.subtitle}
+                      </p>
+                    )}
+                  </div>
+                  <div className="pt-2 border-t border-slate-800">
+                    <div className={cn('text-2xl font-black font-mono', theme.amount)}>
+                      {formatLKR(item.amount)}
                     </div>
                   </div>
-                  <div className="text-sm font-black text-emerald-400 font-mono">
-                    {formatLKR(allocation.pathumSalary15)}
-                  </div>
                 </div>
-
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-cyan-500/30">
-                  <div>
-                    <div className="text-xs font-bold text-white">Sachin Jayangana</div>
-                    <div className="text-[10px] text-cyan-400 font-semibold">
-                      Co-Founder • 15% Net Profit
-                    </div>
-                  </div>
-                  <div className="text-sm font-black text-cyan-400 font-mono">
-                    {formatLKR(allocation.sachinSalary15)}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bucket 3: 10% Reserve / Emergency Fund */}
-            <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 flex flex-col justify-between space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-black text-xs">
-                  10% Share
-                </span>
-                <ShieldAlert className="w-5 h-5 text-amber-400" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  Reserve / Emergency Fund
-                </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  හදිසි අවශ්‍යතා සහ ආරක්ෂිත අරමුදල
-                </p>
-              </div>
-              <div className="pt-2 border-t border-slate-800">
-                <div className="text-2xl font-black text-amber-400 font-mono">
-                  {formatLKR(allocation.reserve10)}
-                </div>
-              </div>
-            </div>
-
-            {/* Bucket 4: 10% Tax / Bills Reserve */}
-            <div className="p-5 rounded-2xl bg-slate-900 border border-purple-500/30 flex flex-col justify-between space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-black text-xs">
-                  10% Share
-                </span>
-                <Landmark className="w-5 h-5 text-purple-400" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  Tax / Bills Reserve
-                </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  බදු, මාසික බිල්පත් සහ නීතිමය ගෙවීම් සඳහා
-                </p>
-              </div>
-              <div className="pt-2 border-t border-slate-800">
-                <div className="text-2xl font-black text-purple-400 font-mono">
-                  {formatLKR(allocation.taxBills10)}
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </Card>
       )}
@@ -691,38 +663,24 @@ export default function ReportsPage() {
                                 <span>Net Profit:</span>
                                 <span className="font-mono">{formatLKR(item.netProfit)}</span>
                               </p>
-                              {item.allocation && (
+                              {item.allocation?.items && item.allocation.items.length > 0 && (
                                 <div className="pt-1.5 border-t border-slate-800/80 space-y-1 text-[11px]">
-                                  <div className="flex justify-between text-brand-neon">
-                                    <span>Reinvest (50%):</span>
-                                    <span className="font-mono font-bold">
-                                      {formatLKR(item.allocation.reinvest50)}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between text-emerald-300">
-                                    <span>Pathum Salary (15%):</span>
-                                    <span className="font-mono font-bold">
-                                      {formatLKR(item.allocation.pathumSalary15)}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between text-cyan-300">
-                                    <span>Sachin Salary (15%):</span>
-                                    <span className="font-mono font-bold">
-                                      {formatLKR(item.allocation.sachinSalary15)}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between text-amber-300">
-                                    <span>Emergency (10%):</span>
-                                    <span className="font-mono">
-                                      {formatLKR(item.allocation.reserve10)}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between text-purple-300">
-                                    <span>Tax/Bills (10%):</span>
-                                    <span className="font-mono">
-                                      {formatLKR(item.allocation.taxBills10)}
-                                    </span>
-                                  </div>
+                                  {item.allocation.items.map((alloc: ProfitAllocationItem) => {
+                                    const theme = getProfitColorTheme(alloc.color);
+                                    return (
+                                      <div
+                                        key={alloc.id}
+                                        className={cn('flex justify-between gap-3', theme.text)}
+                                      >
+                                        <span className="truncate">
+                                          {alloc.name} ({alloc.percentage}%):
+                                        </span>
+                                        <span className="font-mono font-bold shrink-0">
+                                          {formatLKR(alloc.amount)}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               )}
                             </>
@@ -759,8 +717,8 @@ export default function ReportsPage() {
                 {granularity === 'daily'
                   ? 'Daily Sales, Net Profit & Salary Split Table'
                   : granularity === 'weekly'
-                  ? 'Weekly Sales, Net Profit & Salary Split Table'
-                  : 'Monthly Sales, Net Profit & Salary Split Table'}
+                    ? 'Weekly Sales, Net Profit & Salary Split Table'
+                    : 'Monthly Sales, Net Profit & Salary Split Table'}
               </span>
             </h3>
 
@@ -776,60 +734,66 @@ export default function ReportsPage() {
                         <th className="px-3.5 py-3 text-right">COGS</th>
                         <th className="px-3.5 py-3 text-right">Expenses</th>
                         <th className="px-3.5 py-3 text-right text-emerald-400">Net Profit</th>
-                        <th className="px-3.5 py-3 text-right text-brand-neon">Reinvest (50%)</th>
-                        <th className="px-3.5 py-3 text-right text-emerald-300">Pathum (15%)</th>
-                        <th className="px-3.5 py-3 text-right text-cyan-300">Sachin (15%)</th>
-                        <th className="px-3.5 py-3 text-right text-amber-300">Reserve (10%)</th>
-                        <th className="px-3.5 py-3 text-right text-purple-300">Tax/Bills (10%)</th>
+                        {allocationRules.map((rule) => {
+                          const theme = getProfitColorTheme(rule.color);
+                          return (
+                            <th
+                              key={rule.id}
+                              className={cn('px-3.5 py-3 text-right whitespace-nowrap', theme.text)}
+                            >
+                              {rule.name.split('(')[0].trim()} ({rule.percentage}%)
+                            </th>
+                          );
+                        })}
                       </>
                     )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80 font-mono">
-                  {[...activeTimeline].reverse().map((row: any) => (
-                    <tr key={row.date} className="hover:bg-slate-900/60 transition-colors">
-                      <td className="px-3.5 py-2.5 font-sans font-bold text-white whitespace-nowrap">
-                        {row.label || row.date}
-                      </td>
-                      <td className="px-3 py-2.5 text-right">{row.ordersCount}</td>
-                      <td className="px-3.5 py-2.5 text-right font-bold text-white">
-                        {formatLKR(row.revenue)}
-                      </td>
-                      {!hideProfit && (
-                        <>
-                          <td className="px-3.5 py-2.5 text-right text-slate-400">
-                            {formatLKR(row.cogs)}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right text-rose-400">
-                            {formatLKR(row.expenses)}
-                          </td>
-                          <td
-                            className={cn(
-                              'px-3.5 py-2.5 text-right font-black',
-                              row.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                            )}
-                          >
-                            {formatLKR(row.netProfit)}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right font-bold text-brand-neon">
-                            {formatLKR(row.allocation?.reinvest50 ?? 0)}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right font-bold text-emerald-300">
-                            {formatLKR(row.allocation?.pathumSalary15 ?? 0)}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right font-bold text-cyan-300">
-                            {formatLKR(row.allocation?.sachinSalary15 ?? 0)}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right text-amber-300">
-                            {formatLKR(row.allocation?.reserve10 ?? 0)}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-right text-purple-300">
-                            {formatLKR(row.allocation?.taxBills10 ?? 0)}
-                          </td>
-                        </>
-                      )}
-                    </tr>
-                  ))}
+                  {[...activeTimeline].reverse().map((row: any) => {
+                    const rowItems: ProfitAllocationItem[] = row.allocation?.items || [];
+                    return (
+                      <tr key={row.date} className="hover:bg-slate-900/60 transition-colors">
+                        <td className="px-3.5 py-2.5 font-sans font-bold text-white whitespace-nowrap">
+                          {row.label || row.date}
+                        </td>
+                        <td className="px-3 py-2.5 text-right">{row.ordersCount}</td>
+                        <td className="px-3.5 py-2.5 text-right font-bold text-white">
+                          {formatLKR(row.revenue)}
+                        </td>
+                        {!hideProfit && (
+                          <>
+                            <td className="px-3.5 py-2.5 text-right text-slate-400">
+                              {formatLKR(row.cogs)}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right text-rose-400">
+                              {formatLKR(row.expenses)}
+                            </td>
+                            <td
+                              className={cn(
+                                'px-3.5 py-2.5 text-right font-black',
+                                row.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                              )}
+                            >
+                              {formatLKR(row.netProfit)}
+                            </td>
+                            {allocationRules.map((rule) => {
+                              const theme = getProfitColorTheme(rule.color);
+                              const amt = rowItems.find((ri) => ri.id === rule.id)?.amount ?? 0;
+                              return (
+                                <td
+                                  key={rule.id}
+                                  className={cn('px-3.5 py-2.5 text-right font-bold', theme.amount)}
+                                >
+                                  {formatLKR(amt)}
+                                </td>
+                              );
+                            })}
+                          </>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -970,6 +934,13 @@ export default function ReportsPage() {
           </div>
         </Card>
       </div>
+      {/* Profit Allocation Settings Modal */}
+      <ProfitAllocationSettingsModal
+        isOpen={isSplitSettingsOpen}
+        onClose={() => setIsSplitSettingsOpen(false)}
+        currentRules={allocationRules}
+        distributableProfit={allocation.distributableProfit}
+      />
     </div>
   );
 }

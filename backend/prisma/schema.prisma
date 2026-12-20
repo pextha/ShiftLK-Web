@@ -324,15 +324,16 @@ model StockReservation {
 }
 
 model SystemSetting {
-  id                  String   @id @default("default") @db.VarChar(50)
-  defaultLowStockAlert Int      @default(5) @map("default_low_stock_alert")
-  whatsappNumber      String   @default("+94771234567") @map("whatsapp_number") @db.VarChar(50)
-  hideProfitFromStaff Boolean  @default(false) @map("hide_profit_from_staff")
-  bankName            String   @default("BOC (Bank of Ceylon)") @map("bank_name") @db.VarChar(150)
-  bankAccountName     String   @default("K P T Premawansha") @map("bank_account_name") @db.VarChar(191)
-  bankAccountNumber   String   @default("89771480") @map("bank_account_number") @db.VarChar(100)
-  bankBranch          String   @default("Kesbawa") @map("bank_branch") @db.VarChar(150)
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  id                    String   @id @default("default") @db.VarChar(50)
+  defaultLowStockAlert  Int      @default(5) @map("default_low_stock_alert")
+  whatsappNumber        String   @default("+94771234567") @map("whatsapp_number") @db.VarChar(50)
+  hideProfitFromStaff   Boolean  @default(false) @map("hide_profit_from_staff")
+  bankName              String   @default("BOC (Bank of Ceylon)") @map("bank_name") @db.VarChar(150)
+  bankAccountName       String   @default("K P T Premawansha") @map("bank_account_name") @db.VarChar(191)
+  bankAccountNumber     String   @default("89771480") @map("bank_account_number") @db.VarChar(100)
+  bankBranch            String   @default("Kesbawa") @map("bank_branch") @db.VarChar(150)
+  profitAllocationRules String?  @map("profit_allocation_rules") @db.Text
+  updatedAt             DateTime @updatedAt @map("updated_at")
 
   @@map("system_settings")
 }

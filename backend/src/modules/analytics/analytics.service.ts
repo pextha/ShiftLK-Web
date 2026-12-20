@@ -1,52 +1,12 @@
 import { prisma } from '../../lib/prisma';
+import {
+  ProfitAllocationBreakdown,
+  ProfitAllocationRule,
+  calculateProfitAllocation,
+  parseProfitAllocationRules,
+} from '../../utils/profitAllocation';
 
-export interface ProfitAllocationBreakdown {
-  distributableProfit: number;
-  deficit: number;
-  reinvest50: number;
-  salaryTotal30: number;
-  pathumSalary15: number;
-  sachinSalary15: number;
-  reserve10: number;
-  taxBills10: number;
-}
-
-function calculateProfitAllocation(
-  netProfit: number,
-  hideProfit: boolean = false
-): ProfitAllocationBreakdown {
-  if (hideProfit || netProfit <= 0) {
-    return {
-      distributableProfit: 0,
-      deficit: hideProfit ? 0 : netProfit < 0 ? Math.round(Math.abs(netProfit)) : 0,
-      reinvest50: 0,
-      salaryTotal30: 0,
-      pathumSalary15: 0,
-      sachinSalary15: 0,
-      reserve10: 0,
-      taxBills10: 0,
-    };
-  }
-
-  const distributable = Math.round(netProfit);
-  const reinvest50 = Math.round(distributable * 0.5);
-  const pathumSalary15 = Math.round(distributable * 0.15);
-  const sachinSalary15 = Math.round(distributable * 0.15);
-  const salaryTotal30 = pathumSalary15 + sachinSalary15;
-  const reserve10 = Math.round(distributable * 0.1);
-  const taxBills10 = Math.round(distributable * 0.1);
-
-  return {
-    distributableProfit: distributable,
-    deficit: 0,
-    reinvest50,
-    salaryTotal30,
-    pathumSalary15,
-    sachinSalary15,
-    reserve10,
-    taxBills10,
-  };
-}
+export type { ProfitAllocationBreakdown, ProfitAllocationRule };
 
 function getStartOfWeekKey(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -57,6 +17,18 @@ function getStartOfWeekKey(dateStr: string): string {
 }
 
 export class AnalyticsService {
+  private async getAnalyticsSettings(userRole?: string): Promise<{
+    hideProfit: boolean;
+    allocationRules: ProfitAllocationRule[];
+  }> {
+    const setting = await prisma.systemSetting.findUnique({
+      where: { id: 'default' },
+    });
+    const hideProfit = userRole === 'STAFF' ? Boolean(setting?.hideProfitFromStaff) : false;
+    const allocationRules = parseProfitAllocationRules(setting?.profitAllocationRules);
+    return { hideProfit, allocationRules };
+  }
+
   private async shouldHideProfitForUser(userRole?: string): Promise<boolean> {
     if (userRole !== 'STAFF') return false;
     const setting = await prisma.systemSetting.findUnique({
@@ -90,7 +62,7 @@ export class AnalyticsService {
       ...(fromDate ? { date: { gte: fromDate } } : {}),
     };
 
-    const [orders, expenses, pendingCount, activeProducts, hideProfit] = await Promise.all([
+    const [orders, expenses, pendingCount, activeProducts, analyticsSettings] = await Promise.all([
       prisma.order.findMany({
         where: orderWhere,
         include: { items: true },
@@ -104,8 +76,10 @@ export class AnalyticsService {
         where: { isActive: true },
         select: { stockQty: true, lowStockThreshold: true },
       }),
-      this.shouldHideProfitForUser(userRole),
+      this.getAnalyticsSettings(userRole),
     ]);
+
+    const { hideProfit, allocationRules } = analyticsSettings;
 
     const lowStockCount = activeProducts.filter(
       (p) => p.stockQty <= (p.lowStockThreshold ?? 5)
@@ -126,7 +100,7 @@ export class AnalyticsService {
     const netProfit = grossProfit - totalExpenses;
     const grossMarginPercent = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
     const netMarginPercent = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
-    const allocation = calculateProfitAllocation(netProfit, hideProfit);
+    const allocation = calculateProfitAllocation(netProfit, hideProfit, allocationRules);
 
     return {
       period,
@@ -138,6 +112,7 @@ export class AnalyticsService {
       netProfit: hideProfit ? 0 : Math.round(netProfit),
       netMarginPercent: hideProfit ? 0 : Math.round(netMarginPercent * 10) / 10,
       allocation,
+      allocationRules,
       totalOrders: orders.length,
       pendingOrders: pendingCount,
       lowStockAlerts: lowStockCount,
@@ -263,7 +238,7 @@ export class AnalyticsService {
     },
     userRole?: string
   ) {
-    const hideProfit = await this.shouldHideProfitForUser(userRole);
+    const { hideProfit, allocationRules } = await this.getAnalyticsSettings(userRole);
     const period = options.period || 'monthly';
     const now = new Date();
 
@@ -492,7 +467,7 @@ export class AnalyticsService {
             grossProfit: hideProfit ? 0 : Math.round(d.grossProfit),
             expenses: hideProfit ? 0 : Math.round(d.expenses),
             netProfit: hideProfit ? 0 : Math.round(rawNet),
-            allocation: calculateProfitAllocation(rawNet, hideProfit),
+            allocation: calculateProfitAllocation(rawNet, hideProfit, allocationRules),
           };
         })
         .sort((a, b) => a.date.localeCompare(b.date));
@@ -504,7 +479,7 @@ export class AnalyticsService {
 
     const grossProfit = totalRevenue - totalCogs;
     const netProfit = grossProfit - totalExpensesAmount;
-    const allocation = calculateProfitAllocation(netProfit, hideProfit);
+    const allocation = calculateProfitAllocation(netProfit, hideProfit, allocationRules);
 
     const expensesByCategory = hideProfit
       ? []
@@ -535,6 +510,7 @@ export class AnalyticsService {
       fromDate: fromDate.toISOString(),
       toDate: toDate.toISOString(),
       hideProfit,
+      allocationRules,
       summary: {
         totalOrders: validOrders.length,
         statusCounts,

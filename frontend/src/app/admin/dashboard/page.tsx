@@ -19,6 +19,8 @@ import {
   Rocket,
   ShieldAlert,
   Landmark,
+  Settings,
+  PieChart,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -36,12 +38,36 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth-context';
+import ProfitAllocationSettingsModal from '@/components/admin/ProfitAllocationSettingsModal';
+import {
+  DEFAULT_PROFIT_ALLOCATION_RULES,
+  ProfitAllocationItem,
+  ProfitAllocationRule,
+  formatRuleSummary,
+  getProfitColorTheme,
+} from '@/lib/profit-allocation';
 
 type DashboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all';
 
+function getCategoryIcon(category?: string, className = 'w-3.5 h-3.5') {
+  switch (category) {
+    case 'reinvest':
+      return <Rocket className={className} />;
+    case 'salary':
+      return <Users className={className} />;
+    case 'reserve':
+      return <ShieldAlert className={className} />;
+    case 'tax':
+      return <Landmark className={className} />;
+    default:
+      return <PieChart className={className} />;
+  }
+}
+
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [period, setPeriod] = useState<DashboardPeriod>('monthly');
+  const [isSplitSettingsOpen, setIsSplitSettingsOpen] = useState(false);
 
   // Fetch Overview Stats for selected period
   const { data: overview, isLoading: overviewLoading } = useQuery({
@@ -68,9 +94,14 @@ export default function DashboardPage() {
   });
 
   const hideProfit = Boolean(overview?.hideProfit);
+  const allocationRules: ProfitAllocationRule[] =
+    Array.isArray(overview?.allocationRules) && overview.allocationRules.length > 0
+      ? overview.allocationRules
+      : DEFAULT_PROFIT_ALLOCATION_RULES;
   const allocation = overview?.allocation || {
     distributableProfit: 0,
     deficit: 0,
+    items: allocationRules.map((r) => ({ ...r, amount: 0 })),
     reinvest50: 0,
     salaryTotal30: 0,
     pathumSalary15: 0,
@@ -78,6 +109,11 @@ export default function DashboardPage() {
     reserve10: 0,
     taxBills10: 0,
   };
+  const allocationItems: ProfitAllocationItem[] =
+    Array.isArray(allocation.items) && allocation.items.length > 0
+      ? allocation.items
+      : allocationRules.map((r) => ({ ...r, amount: 0 }));
+  const ruleSummaryText = formatRuleSummary(allocationRules);
 
   const periodLabel =
     period === 'daily'
@@ -302,86 +338,69 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* Co-Founder Profit Allocation & Partner Salaries Summary Widget (50/30/10/10) */}
+      {/* Dynamic Profit Allocation & Partner Salaries Summary Widget */}
       {!hideProfit && (
         <Card className="p-6 border-brand-neon/30 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <h3 className="text-base font-black text-white flex items-center gap-2">
                 <Users className="w-5 h-5 text-brand-neon" />
-                <span>Co-Founder Net Profit Split — {periodLabel} (50% / 30% / 10% / 10%)</span>
+                <span>Net Profit Split — {periodLabel} ({ruleSummaryText})</span>
               </h3>
               <p className="text-xs text-slate-400">
-                Pure Net Profit ({formatLKR(overview?.netProfit || 0)}) split between Reinvestment, Co-Founder Salaries, Emergency Reserve & Tax/Bills.
+                Pure Net Profit ({formatLKR(overview?.netProfit || 0)}) split across your configured profit allocation shares.
               </p>
             </div>
-            <Link href="/admin/reports">
-              <Button variant="ghost" size="sm" className="text-xs text-brand-neon hover:text-brand-neon gap-1">
-                Full Breakdown Table <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsSplitSettingsOpen(true)}
+                  className="text-xs border-brand-neon/40 text-brand-neon hover:bg-brand-neon/10 hover:text-brand-neon gap-1.5"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  Split Settings
+                </Button>
+              )}
+              <Link href="/admin/reports">
+                <Button variant="ghost" size="sm" className="text-xs text-brand-neon hover:text-brand-neon gap-1">
+                  Full Breakdown Table <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </Link>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {/* 50% Reinvest */}
-            <div className="p-3.5 rounded-2xl bg-slate-900 border border-brand-neon/30 space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-bold text-brand-neon">
-                <span>50% Reinvest</span>
-                <Rocket className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-black text-white font-mono">
-                {formatLKR(allocation.reinvest50)}
-              </div>
-              <p className="text-[10px] text-slate-400">Stock, Marketing & Growth</p>
-            </div>
-
-            {/* 15% Pathum Theekshana */}
-            <div className="p-3.5 rounded-2xl bg-slate-900 border border-emerald-500/40 space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-bold text-emerald-400">
-                <span>15% Partner Salary</span>
-                <Users className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-black text-emerald-400 font-mono">
-                {formatLKR(allocation.pathumSalary15)}
-              </div>
-              <p className="text-[11px] font-bold text-white">Pathum Theekshana</p>
-            </div>
-
-            {/* 15% Sachin Jayangana */}
-            <div className="p-3.5 rounded-2xl bg-slate-900 border border-cyan-500/40 space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-bold text-cyan-400">
-                <span>15% Partner Salary</span>
-                <Users className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-black text-cyan-400 font-mono">
-                {formatLKR(allocation.sachinSalary15)}
-              </div>
-              <p className="text-[11px] font-bold text-white">Sachin Jayangana</p>
-            </div>
-
-            {/* 10% Emergency Reserve */}
-            <div className="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-bold text-amber-400">
-                <span>10% Emergency Fund</span>
-                <ShieldAlert className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-black text-amber-400 font-mono">
-                {formatLKR(allocation.reserve10)}
-              </div>
-              <p className="text-[10px] text-slate-400">Reserve / Emergency</p>
-            </div>
-
-            {/* 10% Tax / Bills Reserve */}
-            <div className="p-3.5 rounded-2xl bg-slate-900 border border-purple-500/30 space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-bold text-purple-400">
-                <span>10% Tax / Bills</span>
-                <Landmark className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-black text-purple-400 font-mono">
-                {formatLKR(allocation.taxBills10)}
-              </div>
-              <p className="text-[10px] text-slate-400">Tax & Utility Reserve</p>
-            </div>
+          <div
+            className={cn(
+              'grid grid-cols-1 sm:grid-cols-2 gap-3',
+              allocationItems.length <= 3
+                ? 'lg:grid-cols-3'
+                : allocationItems.length === 4
+                ? 'lg:grid-cols-4'
+                : 'lg:grid-cols-5'
+            )}
+          >
+            {allocationItems.map((item) => {
+              const theme = getProfitColorTheme(item.color);
+              return (
+                <div
+                  key={item.id}
+                  className={cn('p-3.5 rounded-2xl bg-slate-900 border space-y-1', theme.border)}
+                >
+                  <div className={cn('flex items-center justify-between text-[11px] font-bold gap-1', theme.text)}>
+                    <span className="truncate">{item.percentage}% Share</span>
+                    {getCategoryIcon(item.category, 'w-3.5 h-3.5 shrink-0')}
+                  </div>
+                  <div className={cn('text-lg font-black font-mono', theme.amount)}>
+                    {formatLKR(item.amount)}
+                  </div>
+                  <p className="text-[11px] font-bold text-white truncate" title={item.name}>
+                    {item.name}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </Card>
       )}
@@ -581,6 +600,14 @@ export default function DashboardPage() {
           </div>
         </Card>
       </div>
+
+      {/* Profit Allocation Settings Modal */}
+      <ProfitAllocationSettingsModal
+        isOpen={isSplitSettingsOpen}
+        onClose={() => setIsSplitSettingsOpen(false)}
+        currentRules={allocationRules}
+        distributableProfit={allocation.distributableProfit}
+      />
     </div>
   );
 }
