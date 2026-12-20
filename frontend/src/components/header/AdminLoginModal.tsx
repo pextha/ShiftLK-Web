@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
-import { Shield, Lock, Mail, Eye, EyeOff, AlertCircle, X, ExternalLink, LogOut, CheckCircle2 } from 'lucide-react';
+import { Shield, Lock, Mail, Eye, EyeOff, AlertCircle, X, ExternalLink, LogOut } from 'lucide-react';
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -25,9 +26,31 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
   const [checkingAuth, setCheckingAuth] = useState(false);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [error, setError] = useState('');
+  const [mounted, setMounted] = useState(false);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
   const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || '/admin';
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Lock background scroll & close on Escape while open
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   // Check if session cookie is already active when modal opens
   useEffect(() => {
@@ -56,7 +79,7 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
     }
   }, [isOpen, apiUrl]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,17 +134,23 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
     window.location.href = target;
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md overflow-y-auto animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ShiftLK Admin Login"
+    >
       {/* Click outside to close */}
       <div className="fixed inset-0" onClick={onClose} />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-md bg-[#0b0f19] border border-[#1e293b] rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black z-10">
+      <div className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto my-auto bg-[#0b0f19] border border-[#1e293b] rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/80 z-10">
         {/* Close button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+          className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
           aria-label="Close dialog"
         >
           <X className="w-5 h-5" />
@@ -263,6 +292,7 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

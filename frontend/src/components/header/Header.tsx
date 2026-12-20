@@ -36,7 +36,8 @@ export default function Header() {
       : '/assets/shiftlk-logo-dark.png';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-slate-950/95 backdrop-blur-md border-b border-slate-800 transition-colors duration-200">
+    <>
+      <header className="sticky top-0 z-40 w-full bg-slate-950/95 backdrop-blur-md border-b border-slate-800 transition-colors duration-200">
       {/* Top micro banner */}
       <div className="bg-slate-900 border-b border-slate-800 text-xs font-semibold py-1.5 px-4 transition-colors duration-200">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
@@ -293,12 +294,13 @@ export default function Header() {
           </div>
         </div>
       )}
+      </header>
 
       {/* Admin Login Modal Entry Point */}
       <AdminLoginModal
         isOpen={adminModalOpen}
         onClose={() => setAdminModalOpen(false)}
       />
-    </header>
+    </>
   );
 }
