@@ -25,6 +25,7 @@ export default function Header() {
   const isIndic = locale === 'si' || locale === 'ta';
   const t = useTranslations('nav');
   const tCommon = useTranslations('common');
+  const tProd = useTranslations('product');
   const { theme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
@@ -41,13 +42,13 @@ export default function Header() {
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
             <span className="bg-[#ccff00] text-black text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-wider shadow-sm shrink-0">
-              Islandwide
+              {tCommon('islandwideBadge')}
             </span>
             <span className="text-slate-300 hidden sm:inline text-[11px] truncate">
-              Doorstep Delivery to all 25 Districts in Sri Lanka.
+              {tCommon('topBannerDesktop')}
             </span>
             <span className="text-slate-300 sm:hidden text-[11px] truncate">
-              All 25 Districts Delivery Available
+              {tCommon('topBannerMobile')}
             </span>
           </div>
           <div className="flex items-center gap-3 sm:gap-4 text-[11px] font-bold shrink-0">
@@ -65,7 +66,7 @@ export default function Header() {
               className="flex items-center gap-1.5 text-brand-neon hover:opacity-80 transition-opacity whitespace-nowrap"
             >
               <WhatsAppIcon className="w-3.5 h-3.5 text-brand-neon shrink-0" />
-              <span>WhatsApp: 077 087 1018</span>
+              <span>{tCommon('whatsappLabel')}: 077 087 1018</span>
             </a>
           </div>
         </div>
@@ -89,10 +90,10 @@ export default function Header() {
             </div>
             <div className="hidden xl:flex flex-col border-l border-slate-800 pl-2.5 shrink-0">
               <span className="text-[10px] text-brand-neon font-black tracking-widest uppercase leading-tight">
-                Polgasowita
+                {tCommon('polgasowita')}
               </span>
               <span className="text-[9px] text-slate-400 font-medium leading-tight">
-                Sri Lanka
+                {tCommon('sriLanka')}
               </span>
             </div>
           </Link>
@@ -158,15 +159,18 @@ export default function Header() {
             <LanguageSwitcher />
 
             {/* Light / Dark Theme Toggle */}
-            <ThemeToggle />
+            <ThemeToggle
+              switchToDarkLabel={tCommon('switchToDark')}
+              switchToLightLabel={tCommon('switchToLight')}
+            />
 
             {/* Subtle Staff / Admin Portal Entry Icon (Desktop/Tablet; on mobile it lives in the menu drawer) */}
             <button
               type="button"
               onClick={() => setAdminModalOpen(true)}
               className="hidden sm:inline-flex p-2 text-slate-300 hover:text-brand-neon bg-slate-900 hover:bg-slate-850 rounded-xl border border-slate-800 hover:border-brand-neon/50 transition-colors cursor-pointer shrink-0"
-              title="Staff & Admin Portal"
-              aria-label="Staff & Admin Portal"
+              title={tCommon('staffPortal')}
+              aria-label={tCommon('staffPortal')}
             >
               <Shield className="w-4 h-4" />
             </button>
@@ -177,10 +181,10 @@ export default function Header() {
               target="_blank"
               rel="noopener noreferrer"
               className="hidden md:inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20ba59] text-black px-3 py-2 rounded-xl text-xs font-black transition-all shadow-lg shadow-emerald-950/20 hover:scale-[1.02] active:scale-95 shrink-0 whitespace-nowrap"
-              title="Chat with Spare Parts Specialist"
+              title={tCommon('whatsappTitle')}
             >
               <WhatsAppIcon className="w-4 h-4 text-black shrink-0" />
-              <span>WhatsApp</span>
+              <span>{tCommon('whatsappLabel')}</span>
             </a>
 
             {/* Mobile menu button */}
@@ -223,7 +227,7 @@ export default function Header() {
             >
               <span>{t('products')}</span>
               <span className="text-[10px] font-black bg-brand-neon/15 text-brand-neon border border-brand-neon/30 px-2 py-0.5 rounded-full">
-                In Stock
+                {tProd('inStock')}
               </span>
             </Link>
             <Link
@@ -239,7 +243,7 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(false)}
               className="p-2.5 rounded-xl hover:bg-slate-900 text-slate-200 hover:text-brand-neon transition-colors"
             >
-              {t('delivery')} (25 Districts)
+              {t('delivery')} ({tCommon('districts25')})
             </Link>
             <Link
               href="/returns"
@@ -284,7 +288,7 @@ export default function Header() {
               className="w-full flex items-center justify-center gap-2 text-xs text-slate-400 hover:text-brand-neon py-2 transition-colors cursor-pointer"
             >
               <Shield className="w-3.5 h-3.5 text-brand-neon" />
-              <span>Staff & Admin Portal</span>
+              <span>{tCommon('staffPortal')}</span>
             </button>
           </div>
         </div>

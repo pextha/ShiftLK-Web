@@ -89,29 +89,29 @@ export default function StickySearchBar({
           <div className="absolute top-full left-0 right-0 mt-2 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-2xl z-50 animate-in fade-in slide-in-from-top-1 text-xs text-slate-300">
             <div className="text-[11px] font-bold tracking-wider uppercase text-slate-400 mb-2 flex items-center gap-1.5">
               <Wrench className="w-3.5 h-3.5 text-brand-neon" />
-              <span>Popular Motorbike Searches in Sri Lanka:</span>
+              <span>{t('popularHeading')}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {[
-                'Bajaj Pulsar 150/180/NS',
-                'Yamaha FZ / FZ-S Spares',
-                'Body Sticker Kits',
-                'Helmets & Visors',
-                'Custom Exhausts',
-                'Crash Guards',
-                'Bajaj Discover / CT100',
-                'Yamaha R15 Spares',
+                { label: t('popPulsar'), query: 'Pulsar' },
+                { label: t('popFz'), query: 'FZ' },
+                { label: t('popStickers'), query: 'Sticker' },
+                { label: t('popHelmets'), query: 'Helmet' },
+                { label: t('popExhausts'), query: 'Exhaust' },
+                { label: t('popCrashGuards'), query: 'Crash Guard' },
+                { label: t('popDiscover'), query: 'Discover' },
+                { label: t('popR15'), query: 'R15' },
               ].map((suggestion) => (
                 <button
-                  key={suggestion}
+                  key={suggestion.query}
                   type="button"
                   onMouseDown={() => {
-                    setQuery(suggestion);
-                    router.push(`/products?q=${encodeURIComponent(suggestion)}`);
+                    setQuery(suggestion.query);
+                    router.push(`/products?q=${encodeURIComponent(suggestion.query)}`);
                   }}
                   className="bg-slate-850 hover:bg-brand-neon/15 hover:text-brand-neon border border-slate-800 hover:border-brand-neon/50 px-2.5 py-1 rounded-lg transition-colors cursor-pointer font-medium"
                 >
-                  {suggestion}
+                  {suggestion.label}
                 </button>
               ))}
             </div>

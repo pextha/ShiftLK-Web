@@ -145,7 +145,7 @@ export default function ProductFilterBar({
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search within results..."
+            placeholder={tSearch('withinResultsPlaceholder')}
             className="w-full bg-slate-950 border border-slate-800 focus:border-brand-neon focus:ring-1 focus:ring-brand-neon/40 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none transition-all"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -224,7 +224,7 @@ export default function ProductFilterBar({
         {/* Vehicle Make */}
         <div>
           <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-            Vehicle Make
+            {t('vehicleMake')}
           </label>
           <select
             value={currentMake}
@@ -243,7 +243,7 @@ export default function ProductFilterBar({
         {/* Vehicle Model */}
         <div>
           <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-            Vehicle Model
+            {t('vehicleModel')}
           </label>
           <select
             value={currentModel}
@@ -271,9 +271,9 @@ export default function ProductFilterBar({
             className="w-full bg-slate-900 border border-slate-800 text-xs rounded-xl px-2.5 py-2 text-white font-medium cursor-pointer focus:border-brand-neon outline-none"
           >
             <option value="all">{t('allConditions')}</option>
-            <option value="new">Brand New (OEM)</option>
-            <option value="reconditioned">Reconditioned (Japan)</option>
-            <option value="used">Used Original</option>
+            <option value="new">{t('new')}</option>
+            <option value="reconditioned">{t('reconditioned')}</option>
+            <option value="used">{t('used')}</option>
           </select>
         </div>
 
@@ -300,10 +300,10 @@ export default function ProductFilterBar({
       {/* Filter tags & Reset active filters */}
       {hasActiveFilters && (
         <div className="flex items-center gap-2 flex-wrap text-xs pt-1">
-          <span className="text-slate-400">Active filters:</span>
+          <span className="text-slate-400">{t('activeFilters')}</span>
           {q && (
             <span className="bg-slate-900 text-slate-200 border border-brand-neon/30 px-2 py-0.5 rounded-lg flex items-center gap-1">
-              Search: &quot;{q}&quot;
+              {t('searchTag')}: &quot;{q}&quot;
               <button
                 onClick={() => updateParam('q', null)}
                 className="hover:text-brand-neon"
@@ -314,7 +314,7 @@ export default function ProductFilterBar({
           )}
           {currentCategory !== 'all' && (
             <span className="bg-slate-900 text-slate-200 border border-brand-neon/30 px-2 py-0.5 rounded-lg flex items-center gap-1">
-              Category: {categories.find((c) => c.slug === currentCategory)?.name}
+              {t('category')}: {categories.find((c) => c.slug === currentCategory)?.name}
               <button
                 onClick={() => updateParam('category', null)}
                 className="hover:text-brand-neon"
@@ -325,7 +325,7 @@ export default function ProductFilterBar({
           )}
           {currentMake !== 'all' && (
             <span className="bg-slate-900 text-slate-200 border border-brand-neon/30 px-2 py-0.5 rounded-lg flex items-center gap-1">
-              Make: {currentMake}
+              {t('makeTag')}: {currentMake}
               <button
                 onClick={() => updateParam('make', null)}
                 className="hover:text-brand-neon"
@@ -336,7 +336,7 @@ export default function ProductFilterBar({
           )}
           {currentModel !== 'all' && (
             <span className="bg-slate-900 text-slate-200 border border-brand-neon/30 px-2 py-0.5 rounded-lg flex items-center gap-1">
-              Model: {currentModel}
+              {t('modelTag')}: {currentModel}
               <button
                 onClick={() => updateParam('model', null)}
                 className="hover:text-brand-neon"
@@ -347,7 +347,12 @@ export default function ProductFilterBar({
           )}
           {currentCondition !== 'all' && (
             <span className="bg-slate-900 text-slate-200 border border-brand-neon/30 px-2 py-0.5 rounded-lg flex items-center gap-1">
-              Condition: {currentCondition}
+              {t('condition')}:{' '}
+              {currentCondition === 'new' ||
+              currentCondition === 'reconditioned' ||
+              currentCondition === 'used'
+                ? t(currentCondition)
+                : currentCondition}
               <button
                 onClick={() => updateParam('condition', null)}
                 className="hover:text-brand-neon"
@@ -358,7 +363,7 @@ export default function ProductFilterBar({
           )}
           {currentBrand !== 'all' && (
             <span className="bg-slate-900 text-slate-200 border border-brand-neon/30 px-2 py-0.5 rounded-lg flex items-center gap-1">
-              Brand: {currentBrand}
+              {t('brand')}: {currentBrand}
               <button
                 onClick={() => updateParam('brand', null)}
                 className="hover:text-brand-neon"
@@ -418,7 +423,7 @@ export default function ProductFilterBar({
               {/* Make */}
               <div>
                 <label className="block font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                  Vehicle Make
+                  {t('vehicleMake')}
                 </label>
                 <select
                   value={currentMake}
@@ -437,7 +442,7 @@ export default function ProductFilterBar({
               {/* Model */}
               <div>
                 <label className="block font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                  Vehicle Model
+                  {t('vehicleModel')}
                 </label>
                 <select
                   value={currentModel}
@@ -465,9 +470,9 @@ export default function ProductFilterBar({
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
                 >
                   <option value="all">{t('allConditions')}</option>
-                  <option value="new">Brand New (OEM)</option>
-                  <option value="reconditioned">Reconditioned (Japan)</option>
-                  <option value="used">Used Original</option>
+                  <option value="new">{t('new')}</option>
+                  <option value="reconditioned">{t('reconditioned')}</option>
+                  <option value="used">{t('used')}</option>
                 </select>
               </div>
 
@@ -497,7 +502,7 @@ export default function ProductFilterBar({
                 onClick={() => setMobileFilterOpen(false)}
                 className="w-full bg-brand-neon hover:bg-brand-neon-hover text-black font-extrabold py-3.5 rounded-xl text-xs shadow-lg shadow-brand-neon/20 transition-all cursor-pointer"
               >
-                Apply Filters ({totalResults} parts)
+                {t('applyFilters', { count: totalResults })}
               </button>
               <button
                 type="button"

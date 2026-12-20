@@ -138,7 +138,7 @@ export default function ProductCard({ product, onQuickOrder }: ProductCardProps)
                 .map((c) => `${c.make} ${c.model}`)
                 .join(', ')}
               {product.compatibility.length > 2 &&
-                ` +${product.compatibility.length - 2} more`}
+                ` ${t('moreModels', { count: product.compatibility.length - 2 })}`}
             </span>
           </div>
         )}

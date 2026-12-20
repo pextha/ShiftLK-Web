@@ -8,6 +8,7 @@ import { useCart } from '@/lib/cart-context';
 import { AppLocale } from '@/lib/db/schema.types';
 import { SEED_DELIVERY_ZONES } from '@/lib/db/seed-data';
 import { formatLKR } from '@/lib/utils/currency';
+import { localizeDistrict, localizeProvince } from '@/lib/utils/locale-labels';
 import { validateSriLankanPhone } from '@/lib/utils/phone-validator';
 import { getDeliveryFeeDetails } from '@/services/deliveryService';
 import {
@@ -32,6 +33,7 @@ export default function CartDrawer() {
   const tModal = useTranslations('orderModal');
   const tProd = useTranslations('product');
   const tNav = useTranslations('nav');
+  const tCart = useTranslations('cart');
 
   const {
     items,
@@ -88,7 +90,7 @@ export default function CartDrawer() {
     if (!phone) return;
     const res = validateSriLankanPhone(phone);
     if (!res.isValid) {
-      setPhoneError(res.error || tModal('phoneError'));
+      setPhoneError(tModal('phoneError'));
     } else {
       setPhoneError(null);
       setPhone(res.formattedLocal);
@@ -108,7 +110,7 @@ export default function CartDrawer() {
 
     const phoneRes = validateSriLankanPhone(phone);
     if (!phoneRes.isValid) {
-      setPhoneError(phoneRes.error || tModal('phoneError'));
+      setPhoneError(tModal('phoneError'));
       return;
     }
     setPhoneError(null);
@@ -192,12 +194,12 @@ export default function CartDrawer() {
                   ? tModal('title')
                   : step === 'success'
                     ? tModal('successTitle')
-                    : `Your Parts Cart (${totalItemsCount})`}
+                    : tCart('title', { count: totalItemsCount })}
               </h3>
               <p className="text-[11px] text-slate-400">
                 {step === 'checkout'
-                  ? 'Combined islandwide courier checkout'
-                  : 'Add multiple spare parts for combined delivery'}
+                  ? tCart('checkoutSubtitle')
+                  : tCart('cartSubtitle')}
               </p>
             </div>
           </div>
@@ -219,7 +221,7 @@ export default function CartDrawer() {
             </div>
 
             <div>
-              <h4 className="text-xl font-black text-white mb-1">Order Registered!</h4>
+              <h4 className="text-xl font-black text-white mb-1">{tCart('orderRegistered')}</h4>
               <div className="inline-block bg-slate-950 border border-[#ccff00]/40 px-4 py-1.5 rounded-xl font-mono text-base font-black text-[#ccff00] mb-2">
                 {successOrder.orderCode}
               </div>
@@ -230,15 +232,17 @@ export default function CartDrawer() {
 
             <div className="w-full bg-slate-950/90 border border-slate-800 rounded-2xl p-4 text-xs space-y-2 text-left">
               <div className="flex justify-between">
-                <span className="text-slate-400">Total Parts:</span>
-                <span className="font-bold text-white">{successOrder.itemCount} item(s)</span>
+                <span className="text-slate-400">{tCart('totalParts')}</span>
+                <span className="font-bold text-white">
+                  {tCart('itemsCount', { count: successOrder.itemCount })}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Delivery District:</span>
-                <span className="font-bold text-white">{district}</span>
+                <span className="text-slate-400">{tCart('deliveryDistrict')}</span>
+                <span className="font-bold text-white">{localizeDistrict(district, locale)}</span>
               </div>
               <div className="flex justify-between pt-2 border-t border-slate-800">
-                <span className="text-slate-300 font-bold">Grand Total:</span>
+                <span className="text-slate-300 font-bold">{tCart('grandTotal')}</span>
                 <span className="font-mono font-black text-[#ccff00] text-sm">
                   {formatLKR(successOrder.total, locale)}
                 </span>
@@ -282,7 +286,10 @@ export default function CartDrawer() {
             <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
               <div className="flex items-center justify-between text-slate-400">
                 <span>
-                  {totalItemsCount} part(s) • {totalWeightKg.toFixed(2)} kg
+                  {tCart('partsWeight', {
+                    count: totalItemsCount,
+                    weight: totalWeightKg.toFixed(2),
+                  })}
                 </span>
                 <span className="font-mono text-white font-semibold">
                   {formatLKR(subtotal, locale)}
@@ -291,15 +298,15 @@ export default function CartDrawer() {
               <div className="flex items-center justify-between text-slate-400">
                 <span>
                   {deliveryDetails.isStickerSpeedPost
-                    ? 'SL Speed Post (< 250g)'
-                    : `Courier (${district})`}
+                    ? tProd('slSpeedPostBadge')
+                    : tCart('courierDistrict', { district: localizeDistrict(district, locale) })}
                 </span>
                 <span className="font-mono text-white font-semibold">
                   {formatLKR(deliveryCost, locale)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm font-black text-white pt-2 border-t border-slate-800">
-                <span>Grand Total:</span>
+                <span>{tCart('grandTotal')}</span>
                 <span className="font-mono text-[#ccff00] text-base">
                   {formatLKR(grandTotal, locale)}
                 </span>
@@ -350,7 +357,11 @@ export default function CartDrawer() {
               >
                 {SEED_DELIVERY_ZONES.map((z) => (
                   <option key={z.id} value={z.district}>
-                    {z.district} ({z.province} Province - Rs. {z.base_fee})
+                    {tProd('deliveryOptionLabel', {
+                      district: localizeDistrict(z.district, locale),
+                      province: localizeProvince(z.province, locale),
+                      fee: formatLKR(z.base_fee, locale),
+                    })}
                   </option>
                 ))}
               </select>
@@ -409,9 +420,9 @@ export default function CartDrawer() {
               <ShoppingCart className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <h4 className="font-bold text-white text-base">Your Cart is Empty</h4>
+              <h4 className="font-bold text-white text-base">{tCart('emptyTitle')}</h4>
               <p className="text-xs text-slate-400 max-w-xs">
-                Browse our motorbike spare parts catalog and add multiple items to combine shipping.
+                {tCart('emptyDesc')}
               </p>
             </div>
             <Link
@@ -419,7 +430,7 @@ export default function CartDrawer() {
               onClick={handleClose}
               className="bg-[#ccff00] hover:bg-[#b8e600] text-black font-black text-xs px-5 py-2.5 rounded-xl transition-all"
             >
-              Browse Spare Parts
+              {tCart('browseBtn')}
             </Link>
           </div>
         ) : (
@@ -494,7 +505,7 @@ export default function CartDrawer() {
                           type="button"
                           onClick={() => removeItem(item.productId)}
                           className="p-1 text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
-                          title="Remove item"
+                          title={tCart('removeItem')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -520,7 +531,7 @@ export default function CartDrawer() {
                 >
                   {SEED_DELIVERY_ZONES.map((z) => (
                     <option key={z.id} value={z.district}>
-                      {z.district}
+                      {localizeDistrict(z.district, locale)}
                     </option>
                   ))}
                 </select>
@@ -538,8 +549,8 @@ export default function CartDrawer() {
                     <Scale className="w-3 h-3 text-slate-500" />
                     <span>
                       {deliveryDetails.isStickerSpeedPost
-                        ? 'SL Speed Post (< 250g)'
-                        : `Courier (${totalWeightKg.toFixed(2)} kg)`}
+                        ? tProd('slSpeedPostBadge')
+                        : tCart('courierWeight', { weight: totalWeightKg.toFixed(2) })}
                     </span>
                   </span>
                   <span className="font-mono text-white font-semibold">
@@ -560,7 +571,7 @@ export default function CartDrawer() {
                   onClick={clearCart}
                   className="px-3 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
                 >
-                  Clear
+                  {tCart('clearBtn')}
                 </button>
                 <button
                   type="button"
@@ -568,7 +579,7 @@ export default function CartDrawer() {
                   className="flex-1 flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba59] text-black font-black py-3 px-4 rounded-xl text-xs sm:text-sm shadow-lg transition-all cursor-pointer"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-black" />
-                  <span>Checkout via WhatsApp</span>
+                  <span>{tCart('checkoutBtn')}</span>
                 </button>
               </div>
             </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Shield, Lock, Mail, Eye, EyeOff, AlertCircle, X, ExternalLink, LogOut, CheckCircle2 } from 'lucide-react';
 
 interface AdminLoginModalProps {
@@ -16,6 +17,7 @@ interface CurrentUser {
 }
 
 export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProps) {
+  const tAdmin = useTranslations('adminModal');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -135,14 +137,14 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
               ShiftLK <span className="text-[#ccff00]">Admin</span>
             </h2>
             <p className="text-xs text-slate-400">
-              Internal store & inventory administration
+              {tAdmin('subtitle')}
             </p>
           </div>
         </div>
 
         {checkingAuth ? (
           <div className="py-12 text-center text-xs text-slate-400">
-            Checking session status...
+            {tAdmin('checkingSession')}
           </div>
         ) : currentUser ? (
           /* User is already authenticated */
@@ -168,7 +170,7 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
                 onClick={handleGoToAdmin}
                 className="w-full flex items-center justify-center gap-2 bg-[#ccff00] hover:bg-[#b8e600] text-black py-3 rounded-2xl font-black text-sm transition-all shadow-lg shadow-[#ccff00]/10"
               >
-                <span>Open Admin Dashboard</span>
+                <span>{tAdmin('openDashboard')}</span>
                 <ExternalLink className="w-4 h-4" />
               </button>
 
@@ -178,7 +180,7 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
                 className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-rose-400 py-2.5 rounded-2xl font-bold text-xs border border-slate-800 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
+                <span>{tAdmin('signOut')}</span>
               </button>
             </div>
           </div>
@@ -194,7 +196,7 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Staff Email
+                {tAdmin('staffEmail')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -214,7 +216,7 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Password
+                {tAdmin('password')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -245,10 +247,10 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
                 className="w-full py-3 bg-[#ccff00] hover:bg-[#b8e600] disabled:opacity-50 text-black font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#ccff00]/10 flex items-center justify-center gap-2"
               >
                 {loading ? (
-                  <span>Signing In...</span>
+                  <span>{tAdmin('signingIn')}</span>
                 ) : (
                   <>
-                    <span>Enter Admin Portal</span>
+                    <span>{tAdmin('enterPortal')}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </>
                 )}
@@ -256,7 +258,7 @@ export default function AdminLoginModal({ isOpen, onClose }: AdminLoginModalProp
             </div>
 
             <p className="text-[11px] text-center text-slate-500 pt-2">
-              ShiftLK Internal Store Staff & Administrator Access Only.
+              {tAdmin('footerNote')}
             </p>
           </form>
         )}

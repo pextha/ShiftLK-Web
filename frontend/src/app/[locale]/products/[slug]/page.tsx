@@ -57,11 +57,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { locale, slug } = await params;
   const appLocale = locale as AppLocale;
 
-  const [product, deliveryZones, tProd, tFilters] = await Promise.all([
+  const [product, deliveryZones, tProd, tFilters, tNav] = await Promise.all([
     getProductBySlug(slug, appLocale),
     getDeliveryZones(),
-    getTranslations('product'),
-    getTranslations('filters'),
+    getTranslations({ locale, namespace: 'product' }),
+    getTranslations({ locale, namespace: 'filters' }),
+    getTranslations({ locale, namespace: 'nav' }),
   ]);
 
   if (!product) {
@@ -78,23 +79,18 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     .filter((p) => p.id !== product.id && p.slug !== product.slug)
     .slice(0, 4);
 
-  const relatedTitle =
-    appLocale === 'si'
-      ? 'සමාන අමතර කොටස් සහ උපාංග'
-      : appLocale === 'ta'
-      ? 'தொடர்புடைய உதிரிப்பாகங்கள்'
-      : 'Related Motorbike Spare Parts';
+  const relatedTitle = tProd('relatedTitle');
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
       {/* Breadcrumb Navigation */}
       <nav className="flex items-center gap-2 text-xs text-slate-400 overflow-x-auto whitespace-nowrap pb-1">
         <Link href="/" className="hover:text-white transition-colors">
-          Home
+          {tNav('home')}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
         <Link href="/products" className="hover:text-white transition-colors">
-          Spare Parts
+          {tNav('products')}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
         {product.category_slug && (
@@ -183,13 +179,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </div>
 
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800/80">
-                <div className="text-slate-400 mb-0.5">Sourcing Location</div>
-                <div className="font-bold text-white">Undurugoda, Polgasowita</div>
+                <div className="text-slate-400 mb-0.5">{tProd('sourcingLocation')}</div>
+                <div className="font-bold text-white">{tProd('sourcingLocationVal')}</div>
               </div>
 
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800/80">
-                <div className="text-slate-400 mb-0.5">Warranty</div>
-                <div className="font-bold text-emerald-400">One-to-One Replacement</div>
+                <div className="text-slate-400 mb-0.5">{tProd('warrantyLabel')}</div>
+                <div className="font-bold text-emerald-400">{tProd('warrantyVal')}</div>
               </div>
             </div>
 
@@ -208,7 +204,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                         <th className="px-4 py-3">{tProd('make')}</th>
                         <th className="px-4 py-3">{tProd('model')}</th>
                         <th className="px-4 py-3">{tProd('yearRange')}</th>
-                        <th className="px-4 py-3">Chassis / Variant</th>
+                        <th className="px-4 py-3">{tProd('chassisVariant')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
@@ -219,10 +215,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                           </td>
                           <td className="px-4 py-2.5">{c.model}</td>
                           <td className="px-4 py-2.5">
-                            {c.year_from} - {c.year_to ? c.year_to : 'Present'}
+                            {c.year_from} - {c.year_to ? c.year_to : tProd('present')}
                           </td>
                           <td className="px-4 py-2.5 font-mono text-brand-neon font-semibold">
-                            {c.chassis_code || 'All Variants'}
+                            {c.chassis_code || tProd('allVariants')}
                           </td>
                         </tr>
                       ))}
@@ -268,18 +264,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </div>
               <div className="space-y-1">
                 <h4 className="text-sm font-bold text-white">
-                  {appLocale === 'si'
-                    ? 'ඔබේ බයික් එකට ගැළපෙනවාදැයි සැකද?'
-                    : appLocale === 'ta'
-                    ? 'உங்கள் பைக்கிற்கு பொருந்துமா என சந்தேகமா?'
-                    : 'Not Sure If It Fits Your Bike?'}
+                  {tProd('notSureFitTitle')}
                 </h4>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  {appLocale === 'si'
-                    ? 'ඔබේ බයික් මොඩලය, නිෂ්පාදිත වර්ෂය හෝ පරණ කොටසේ ඡායාරූපයක් වට්ස්ඇප් කරන්න. අපගේ කාර්මික ශිල්පීන් නිවැරදි OEM කොටස පරීක්ෂා කර දෙනු ඇත.'
-                    : appLocale === 'ta'
-                    ? 'உங்கள் பைக் மாடல், ஆண்டு அல்லது பழைய பாகத்தின் புகைப்படத்தை வாட்ஸ்அப் செய்யுங்கள். எமது தொழில்நுட்பவியலாளர்கள் சரிபார்த்து உதவுவார்கள்.'
-                    : 'Send your bike model, manufacturing year, or a photo of your old part on WhatsApp. Our technicians will verify exact OEM fitment before dispatch.'}
+                  {tProd('notSureFitDesc')}
                 </p>
               </div>
             </div>
@@ -315,7 +303,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               }
               className="text-xs font-bold text-brand-neon hover:underline flex items-center gap-1"
             >
-              <span>View More</span>
+              <span>{tProd('viewMore')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>

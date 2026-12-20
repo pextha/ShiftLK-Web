@@ -32,8 +32,8 @@ export default async function HomePage({ params }: HomePageProps) {
   const appLocale = locale as AppLocale;
 
   const [tHome, tCommon, categories, featuredProducts] = await Promise.all([
-    getTranslations('home'),
-    getTranslations('common'),
+    getTranslations({ locale, namespace: 'home' }),
+    getTranslations({ locale, namespace: 'common' }),
     getAllCategories(appLocale),
     getFeaturedProducts(appLocale, 8),
   ]);
@@ -75,7 +75,7 @@ export default async function HomePage({ params }: HomePageProps) {
                 height={20}
                 className="rounded-full ring-1 ring-brand-neon/50"
               />
-              <span className="tracking-wide">PRECIOUS PARTS FOR EVERY RIDE</span>
+              <span className="tracking-wide">{tCommon('mottoUpper')}</span>
             </div>
 
             {/* Title */}
@@ -112,10 +112,10 @@ export default async function HomePage({ params }: HomePageProps) {
             </div>
             <div>
               <div className="text-sm sm:text-base font-bold text-white">
-                {tCommon('islandwideDelivery')} (25 Sri Lankan Districts)
+                {tCommon('islandwideDelivery')} {tHome('districts25Label')}
               </div>
               <div className="text-xs text-slate-400">
-                Courier (≤ 1kg): Rs. 425 (+Rs. 100/kg) • Stickers via SL Speed Post: Rs. 220 (&lt; 250g)
+                {tHome('deliveryStripRates')}
               </div>
             </div>
           </div>
@@ -124,7 +124,7 @@ export default async function HomePage({ params }: HomePageProps) {
             href="/delivery"
             className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition-colors shrink-0"
           >
-            <span>View All District Rates</span>
+            <span>{tHome('viewAllDistrictRates')}</span>
             <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
@@ -148,7 +148,7 @@ export default async function HomePage({ params }: HomePageProps) {
             href="/products"
             className="hidden sm:flex items-center gap-1 text-xs font-bold text-brand-neon hover:underline"
           >
-            <span>All Categories</span>
+            <span>{tHome('allCategories')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -170,7 +170,7 @@ export default async function HomePage({ params }: HomePageProps) {
                 {cat.description}
               </p>
               <div className="mt-auto pt-3 border-t border-slate-800/80 flex items-center text-[11px] sm:text-xs font-semibold text-brand-neon group-hover:translate-x-1 transition-transform">
-                <span>Browse</span>
+                <span>{tHome('browse')}</span>
                 <ChevronRight className="w-3.5 h-3.5 ml-0.5 sm:ml-1" />
               </div>
             </Link>
@@ -185,7 +185,7 @@ export default async function HomePage({ params }: HomePageProps) {
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                In Stock & Ready to Dispatch
+                {tHome('inStockReady')}
               </span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
@@ -214,7 +214,7 @@ export default async function HomePage({ params }: HomePageProps) {
         ) : (
           <div className="p-8 text-center bg-slate-900/60 border border-slate-800 rounded-3xl">
             <p className="text-sm text-slate-300 font-medium">
-              New spares inventory is being updated. Inquire directly or search by bike model.
+              {tHome('inventoryUpdating')}
             </p>
           </div>
         )}
@@ -236,7 +236,7 @@ export default async function HomePage({ params }: HomePageProps) {
           <div className="relative z-10 max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-3 py-1 rounded-full">
               <WhatsAppIcon className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Direct Undurugoda Hotline</span>
+              <span>{tHome('directHotlineBadge')}</span>
             </div>
 
             <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
@@ -259,7 +259,7 @@ export default async function HomePage({ params }: HomePageProps) {
               </a>
 
               <span className="text-xs text-slate-400 text-center sm:text-left">
-                Typically replies in &lt; 5 minutes during business hours
+                {tHome('quickReplyNote')}
               </span>
             </div>
           </div>
@@ -278,10 +278,10 @@ export default async function HomePage({ params }: HomePageProps) {
               <Wrench className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-white">
-              Polgasowita Motorbike Hub
+              {tHome('whyCard1Title')}
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Direct access to Sri Lanka&apos;s leading motorbike network in Polgasowita, specializing in genuine Indian bike spares (Bajaj, Yamaha), custom modification parts, body stickers, and helmets.
+              {tHome('whyCard1Desc')}
             </p>
           </div>
 
@@ -290,10 +290,10 @@ export default async function HomePage({ params }: HomePageProps) {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-white">
-              One-to-One Replacement Guarantee
+              {tHome('whyCard2Title')}
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Check and verify your parts with your mechanic. If an item does not fit your vehicle specifications, our team replaces it promptly.
+              {tHome('whyCard2Desc')}
             </p>
           </div>
 
@@ -302,10 +302,10 @@ export default async function HomePage({ params }: HomePageProps) {
               <Truck className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-white">
-              Clear 25 Districts Delivery Rates
+              {tHome('whyCard3Title')}
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              No surprise shipping fees. Select your district on any product page for live delivery fee calculations before placing your WhatsApp order.
+              {tHome('whyCard3Desc')}
             </p>
           </div>
         </div>

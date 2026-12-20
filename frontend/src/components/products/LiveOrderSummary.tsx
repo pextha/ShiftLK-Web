@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { AppLocale, DeliveryZone, LocalizedProduct } from '@/lib/db/schema.types';
 import { formatLKR } from '@/lib/utils/currency';
+import {
+  localizeDistrict,
+  localizeProvince,
+  localizeEstimatedDays,
+} from '@/lib/utils/locale-labels';
 import { getDeliveryFeeDetails } from '@/services/deliveryService';
 import {
   Truck,
@@ -170,7 +175,7 @@ export default function LiveOrderSummary({
           {currentZone && (
             <span className="text-[#ccff00] font-normal text-[11px] flex items-center gap-1">
               <Clock className="w-3 h-3" />
-              <span>{currentZone.estimated_days}</span>
+              <span>{localizeEstimatedDays(currentZone.estimated_days, locale)}</span>
             </span>
           )}
         </label>
@@ -183,7 +188,11 @@ export default function LiveOrderSummary({
           >
             {deliveryZones.map((z) => (
               <option key={z.id} value={z.district}>
-                {z.district} ({z.province} Province) — Delivery Rs. {z.base_fee}
+                {t('deliveryOptionLabel', {
+                  district: localizeDistrict(z.district, locale),
+                  province: localizeProvince(z.province, locale),
+                  fee: formatLKR(z.base_fee, locale),
+                })}
               </option>
             ))}
           </select>
@@ -205,7 +214,7 @@ export default function LiveOrderSummary({
         <div className="flex justify-between text-slate-300">
           <span className="flex flex-wrap items-center gap-1.5">
             <span>
-              {t('deliveryCost')} ({selectedDistrict} • {t('packedWeight')}:{' '}
+              {t('deliveryCost')} ({localizeDistrict(selectedDistrict, locale)} • {t('packedWeight')}:{' '}
               <strong className="text-white">
                 {totalWeightKg < 1
                   ? `${Math.round(totalWeightKg * 1000)}g`
@@ -215,7 +224,7 @@ export default function LiveOrderSummary({
             </span>
             {deliveryDetails.isStickerSpeedPost && (
               <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/30 font-semibold">
-                SL Speed Post (&lt; 250g)
+                {t('slSpeedPostBadge')}
               </span>
             )}
           </span>
@@ -225,7 +234,9 @@ export default function LiveOrderSummary({
         {!deliveryDetails.isStickerSpeedPost && (
           <div className="text-[11px] text-slate-400 space-y-1 pl-2.5 border-l-2 border-slate-800">
             <div className="flex justify-between">
-              <span>{t('districtBaseFee', { district: selectedDistrict })}</span>
+              <span>
+                {t('districtBaseFee', { district: localizeDistrict(selectedDistrict, locale) })}
+              </span>
               <span>{formatLKR(deliveryDetails.baseFee, locale)}</span>
             </div>
             {deliveryDetails.extraKg > 0 && (
@@ -248,7 +259,7 @@ export default function LiveOrderSummary({
               {t('total')}
             </span>
             <span className="text-[10px] text-slate-400">
-              {t('totalWithDeliverySub', { district: selectedDistrict })}
+              {t('totalWithDeliverySub', { district: localizeDistrict(selectedDistrict, locale) })}
             </span>
           </div>
           <span className="font-black text-2xl sm:text-3xl text-[#ccff00] tracking-tight neon-text-glow">

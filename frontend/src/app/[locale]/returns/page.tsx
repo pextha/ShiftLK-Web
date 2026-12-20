@@ -18,16 +18,16 @@ export async function generateMetadata({
   params,
 }: ReturnsPageProps): Promise<Metadata> {
   const { locale } = await params;
+  const tReturns = await getTranslations({ locale, namespace: 'returns' });
   return {
-    title: 'Returns & Warranty Policy | ShiftLK Spares Sri Lanka',
-    description:
-      'Our 7-day fitment verification policy and warranty guidelines for automotive replacement parts.',
+    title: `${tReturns('title')} | ShiftLK Spares`,
+    description: tReturns('subtitle'),
   };
 }
 
 export default async function ReturnsPage({ params }: ReturnsPageProps) {
   const { locale } = await params;
-  const tReturns = await getTranslations('returns');
+  const tReturns = await getTranslations({ locale, namespace: 'returns' });
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-10">
@@ -35,7 +35,7 @@ export default async function ReturnsPage({ params }: ReturnsPageProps) {
       <div className="max-w-2xl space-y-2">
         <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold px-3 py-1 rounded-full">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Customer Protection Guarantee</span>
+          <span>{tReturns('badge')}</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           {tReturns('title')}
@@ -88,10 +88,10 @@ export default async function ReturnsPage({ params }: ReturnsPageProps) {
       <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="space-y-1 text-center sm:text-left">
           <h3 className="text-lg font-bold text-white">
-            Have a question about a received part?
+            {tReturns('helpTitle')}
           </h3>
           <p className="text-xs text-slate-400">
-            Our warranty claim desk handles inquiries promptly via WhatsApp.
+            {tReturns('helpDesc')}
           </p>
         </div>
 
@@ -102,7 +102,7 @@ export default async function ReturnsPage({ params }: ReturnsPageProps) {
           className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-6 rounded-2xl text-xs shadow-lg transition-all shrink-0"
         >
           <WhatsAppIcon className="w-4 h-4 text-white" />
-          <span>Contact Warranty Desk</span>
+          <span>{tReturns('helpBtn')}</span>
         </a>
       </div>
     </div>

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { AppLocale, DeliveryZone, LocalizedProduct } from '@/lib/db/schema.types';
 import { formatLKR } from '@/lib/utils/currency';
+import { localizeDistrict, localizeProvince } from '@/lib/utils/locale-labels';
 import { validateSriLankanPhone } from '@/lib/utils/phone-validator';
 import { getDeliveryFeeDetails } from '@/services/deliveryService';
 import { resolveProductImageUrl } from '@/lib/utils/image';
@@ -69,6 +70,7 @@ export default function WhatsAppOrderModal({
   const router = useRouter();
   const t = useTranslations('orderModal');
   const tNav = useTranslations('nav');
+  const tProd = useTranslations('product');
 
   // Form State
   const [customerName, setCustomerName] = useState('');
@@ -177,7 +179,7 @@ export default function WhatsAppOrderModal({
         if (cancelled) return;
 
         if (!res.ok) {
-          const msg = json?.error?.message || 'Unable to reserve stock for this item.';
+          const msg = json?.error?.message || t('reserveError');
           setGeneralError(msg);
           return;
         }
@@ -283,7 +285,7 @@ export default function WhatsAppOrderModal({
       );
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(json?.error?.message || 'Could not extend reservation timer');
+        throw new Error(json?.error?.message || t('extendError'));
       }
 
       const data = json?.data || json;
@@ -294,7 +296,7 @@ export default function WhatsAppOrderModal({
       setShowExtendPopup(false);
       setExtendPopupDismissed(false);
     } catch (err: unknown) {
-      setGeneralError(err instanceof Error ? err.message : 'Failed to extend time');
+      setGeneralError(err instanceof Error ? err.message : t('extendError'));
     } finally {
       setIsExtending(false);
     }
@@ -344,7 +346,7 @@ export default function WhatsAppOrderModal({
     if (!phone) return;
     const res = validateSriLankanPhone(phone);
     if (!res.isValid) {
-      setPhoneError(res.error || t('phoneError'));
+      setPhoneError(t('phoneError'));
     } else {
       setPhoneError(null);
       setPhone(res.formattedLocal);
@@ -358,7 +360,7 @@ export default function WhatsAppOrderModal({
     }
     const res = validateSriLankanPhone(secondaryPhone);
     if (!res.isValid) {
-      setSecondaryPhoneError(res.error || t('phoneError'));
+      setSecondaryPhoneError(t('phoneError'));
     } else {
       setSecondaryPhoneError(null);
       setSecondaryPhone(res.formattedLocal);
@@ -452,7 +454,7 @@ export default function WhatsAppOrderModal({
 
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(json?.error?.message || 'Failed to upload payment slip');
+        throw new Error(json?.error?.message || t('uploadError'));
       }
 
       const uploaded = json?.data || json;
@@ -461,7 +463,7 @@ export default function WhatsAppOrderModal({
       setUploadedSlipMime(uploaded.mimeType || file.type);
     } catch (err: unknown) {
       setGeneralError(
-        err instanceof Error ? err.message : 'Unable to upload bank slip. Please try again.'
+        err instanceof Error ? err.message : t('uploadError')
       );
     } finally {
       setIsUploadingSlip(false);
@@ -554,7 +556,7 @@ export default function WhatsAppOrderModal({
 
     const phoneRes = validateSriLankanPhone(phone);
     if (!phoneRes.isValid) {
-      setPhoneError(phoneRes.error || t('phoneError'));
+      setPhoneError(t('phoneError'));
       return;
     }
     setPhoneError(null);
@@ -563,7 +565,7 @@ export default function WhatsAppOrderModal({
     if (secondaryPhone.trim()) {
       const secRes = validateSriLankanPhone(secondaryPhone.trim());
       if (!secRes.isValid) {
-        setSecondaryPhoneError(secRes.error || t('phoneError'));
+        setSecondaryPhoneError(t('phoneError'));
         return;
       }
       cleanSecondaryPhone = secRes.cleanNumber;
@@ -605,7 +607,7 @@ export default function WhatsAppOrderModal({
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Failed to submit order');
+        throw new Error(data.error || t('submitError'));
       }
 
       // Mark order completed so reservation isn't released when modal closes
@@ -624,7 +626,7 @@ export default function WhatsAppOrderModal({
     } catch (err: unknown) {
       console.error('Order creation error:', err);
       const message =
-        err instanceof Error ? err.message : 'Error creating order. Please try again.';
+        err instanceof Error ? err.message : t('submitError');
       setGeneralError(message);
     } finally {
       setIsSubmitting(false);
@@ -863,11 +865,11 @@ export default function WhatsAppOrderModal({
                     <Truck className="w-3.5 h-3.5 text-[#ccff00]" />
                     <span>
                       {deliveryDetails.isStickerSpeedPost
-                        ? 'SL Speed Post (Stickers < 250g):'
-                        : `${t('delivery')} (${district} • ${
+                        ? t('slSpeedPostStickers')
+                        : `${t('delivery')} (${localizeDistrict(district, locale)} • ${
                             totalWeightKg < 1
                               ? `${Math.round(totalWeightKg * 1000)}g`
-                              : `${totalWeightKg} kg`
+                              : `${totalWeightKg} ${tProd('kg')}`
                           } ${t('packedLabel')}):`}
                     </span>
                   </span>
@@ -878,7 +880,11 @@ export default function WhatsAppOrderModal({
                 {!deliveryDetails.isStickerSpeedPost && deliveryDetails.extraKg > 0 && (
                   <div className="text-[10.5px] text-slate-400 flex justify-between pl-5">
                     <span>
-                      1kg ({formatLKR(deliveryDetails.baseFee, locale)}) + {deliveryDetails.extraKg}kg (@ Rs. {currentZone?.extra_per_kg ?? 100}/kg)
+                      {t('extraWeightFormula', {
+                        baseFee: formatLKR(deliveryDetails.baseFee, locale),
+                        extraKg: deliveryDetails.extraKg,
+                        rate: formatLKR(currentZone?.extra_per_kg ?? 100, locale),
+                      })}
                     </span>
                     <span className="text-[#ccff00]">+{formatLKR(deliveryDetails.extraFee, locale)}</span>
                   </div>
@@ -1050,7 +1056,11 @@ export default function WhatsAppOrderModal({
                 >
                   {deliveryZones.map((z) => (
                     <option key={z.id} value={z.district}>
-                      {z.district} ({z.province} Province - Rs. {z.base_fee})
+                      {tProd('deliveryOptionLabel', {
+                        district: localizeDistrict(z.district, locale),
+                        province: localizeProvince(z.province, locale),
+                        fee: formatLKR(z.base_fee, locale),
+                      })}
                     </option>
                   ))}
                 </select>

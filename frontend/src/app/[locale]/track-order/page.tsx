@@ -7,6 +7,7 @@ import { Link } from '@/i18n/routing';
 import { apiClient, ApiClientError } from '@/lib/api/client';
 import { AppLocale } from '@/lib/db/schema.types';
 import { formatLKR } from '@/lib/utils/currency';
+import { localizeDistrict } from '@/lib/utils/locale-labels';
 import { validateSriLankanPhone } from '@/lib/utils/phone-validator';
 import {
   Search,
@@ -64,6 +65,7 @@ function TrackOrderContent() {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('trackOrder');
   const tProd = useTranslations('product');
+  const tCommon = useTranslations('common');
   const searchParams = useSearchParams();
 
   const initialCode = searchParams.get('code') || '';
@@ -81,13 +83,13 @@ function TrackOrderContent() {
 
     const trimmedCode = codeToLookup.trim().toUpperCase();
     if (!trimmedCode) {
-      setError('Please enter your Order ID (e.g. SLK-000101)');
+      setError(t('orderCodeRequired'));
       return;
     }
 
     const phoneRes = validateSriLankanPhone(phoneToLookup);
     if (!phoneRes.isValid) {
-      setError(phoneRes.error || 'Please enter a valid Sri Lankan mobile number (e.g. 077 087 1018)');
+      setError(t('phoneInvalid'));
       return;
     }
 
@@ -100,7 +102,7 @@ function TrackOrderContent() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError('Unable to locate order. Please verify your Order ID and phone number.');
+        setError(t('notFoundError'));
       }
     } finally {
       setLoading(false);
@@ -202,7 +204,7 @@ function TrackOrderContent() {
               ) : (
                 <>
                   <Search className="w-4 h-4" />
-                  <span className="sm:hidden lg:inline">Track</span>
+                  <span className="sm:hidden lg:inline">{t('searchBtnShort')}</span>
                 </>
               )}
             </button>
@@ -241,20 +243,23 @@ function TrackOrderContent() {
                         : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
                     }`}
                   >
-                    {order.status}
+                    {t(`status${order.status}` as 'statusPENDING' | 'statusCONFIRMED' | 'statusSHIPPED' | 'statusDELIVERED' | 'statusCANCELLED')}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-slate-500" />
                   <span>
                     {t('placedOn')}:{' '}
-                    {new Date(order.createdAt).toLocaleDateString('en-LK', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {new Date(order.createdAt).toLocaleDateString(
+                      locale === 'si' ? 'si-LK' : locale === 'ta' ? 'ta-LK' : 'en-LK',
+                      {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      }
+                    )}
                   </span>
                 </p>
               </div>
@@ -381,12 +386,12 @@ function TrackOrderContent() {
                   {copiedTracking ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-emerald-400">Copied</span>
+                      <span className="text-emerald-400">{tCommon('copied')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      <span>Copy Waybill</span>
+                      <span>{t('copyWaybill')}</span>
                     </>
                   )}
                 </button>
@@ -444,7 +449,7 @@ function TrackOrderContent() {
                 </div>
                 <div className="flex justify-between text-slate-400">
                   <span>
-                    {tProd('deliveryCost')} ({order.district})
+                    {tProd('deliveryCost')} ({localizeDistrict(order.district, locale)})
                   </span>
                   <span className="font-mono text-slate-200">
                     {formatLKR(order.deliveryCost, locale)}
@@ -478,7 +483,9 @@ function TrackOrderContent() {
 
                   <div>
                     <span className="text-slate-400 block mb-0.5">{t('district')}</span>
-                    <span className="font-semibold text-brand-neon">{order.district}</span>
+                    <span className="font-semibold text-brand-neon">
+                      {localizeDistrict(order.district, locale)}
+                    </span>
                   </div>
 
                   <div>
@@ -511,15 +518,18 @@ function TrackOrderContent() {
   );
 }
 
+function TrackOrderFallback() {
+  const t = useTranslations('trackOrder');
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-16 text-center text-slate-400 text-sm">
+      {t('loadingTracker')}
+    </div>
+  );
+}
+
 export default function TrackOrderPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-4xl mx-auto px-4 py-16 text-center text-slate-400 text-sm">
-          Loading Order Tracker...
-        </div>
-      }
-    >
+    <Suspense fallback={<TrackOrderFallback />}>
       <TrackOrderContent />
     </Suspense>
   );

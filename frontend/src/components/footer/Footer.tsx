@@ -16,6 +16,7 @@ export default function Footer() {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
   const tContact = useTranslations('contact');
+  const tFooter = useTranslations('footer');
 
   return (
     <footer className="bg-slate-950 border-t border-slate-800 text-slate-400 text-sm mt-20 transition-colors">
@@ -90,15 +91,15 @@ export default function Footer() {
               />
             </Link>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Sri Lanka&apos;s dedicated motorbike spare parts destination. Specializing in Indian bike spares (Bajaj, Yamaha), custom modifications, body stickers, and helmets in Polgasowita.
+              {tFooter('bio')}
             </p>
             <div className="inline-flex items-center gap-2 bg-brand-neon/10 border border-brand-neon/25 px-2.5 py-1 rounded-lg text-[10px] font-black text-brand-neon tracking-wider uppercase">
-              Precious Parts For Every Ride
+              {tCommon('motto')}
             </div>
 
             {/* Social media links */}
             <div className="pt-2">
-              <div className="text-xs font-semibold text-white mb-2">Connect with Us:</div>
+              <div className="text-xs font-semibold text-white mb-2">{tFooter('connectWithUs')}</div>
               <div className="flex items-center gap-2.5">
                 <a
                   href="https://facebook.com"
@@ -151,7 +152,7 @@ export default function Footer() {
           {/* Quick links */}
           <div className="space-y-3">
             <h4 className="text-sm font-bold text-white uppercase tracking-wider">
-              Quick Navigation
+              {tFooter('quickNavigation')}
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
@@ -171,7 +172,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/delivery" className="hover:text-brand-neon transition-colors">
-                  {tNav('delivery')} (25 Districts)
+                  {tNav('delivery')} ({tCommon('districts25')})
                 </Link>
               </li>
               <li>
@@ -195,21 +196,21 @@ export default function Footer() {
           {/* Business Hours & Sourcing Hub */}
           <div className="space-y-3">
             <h4 className="text-sm font-bold text-white uppercase tracking-wider">
-              Operating Hours
+              {tFooter('operatingHours')}
             </h4>
             <div className="space-y-2 text-xs text-slate-400">
               <div className="flex items-start gap-2">
                 <Clock className="w-4 h-4 text-brand-neon shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-slate-200">24 Hours</div>
-                  <div>Every 365 Days</div>
+                  <div className="font-semibold text-slate-200">{tFooter('hours24')}</div>
+                  <div>{tFooter('every365Days')}</div>
                 </div>
               </div>
               <div className="flex items-start gap-2 pt-1">
                 <Clock className="w-4 h-4 text-brand-neon shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-slate-200">Sunday & Poya</div>
-                  <div>Open 24 Hours (24/7 Dispatch)</div>
+                  <div className="font-semibold text-slate-200">{tFooter('sundayAndPoya')}</div>
+                  <div>{tFooter('open24Dispatch')}</div>
                 </div>
               </div>
             </div>
@@ -218,7 +219,7 @@ export default function Footer() {
           {/* Contact Details */}
           <div className="space-y-3">
             <h4 className="text-sm font-bold text-white uppercase tracking-wider">
-              Undurugoda Main Store
+              {tFooter('mainStoreTitle')}
             </h4>
             <div className="space-y-2.5 text-xs text-slate-400">
               <div className="flex items-start gap-2">
@@ -241,7 +242,7 @@ export default function Footer() {
                   className="inline-flex items-center gap-2 bg-[#25D366]/20 text-[#25D366] border border-[#25D366]/40 px-3 py-1.5 rounded-xl font-black hover:bg-[#25D366] hover:text-black transition-all"
                 >
                   <WhatsAppIcon className="w-3.5 h-3.5" />
-                  <span>WhatsApp 24/7 Hotline</span>
+                  <span>{tFooter('whatsapp247')}</span>
                 </a>
               </div>
             </div>
@@ -259,15 +260,15 @@ export default function Footer() {
             </Link>
             <span>•</span>
             <Link href="/delivery" className="hover:text-white transition-colors">
-              Delivery Rates
+              {tFooter('deliveryRates')}
             </Link>
             <span>•</span>
             <Link href="/returns" className="hover:text-white transition-colors">
-              Warranty Terms
+              {tFooter('warrantyTerms')}
             </Link>
             <span>•</span>
             <Link href="/contact" className="hover:text-white transition-colors">
-              Undurugoda Polgasowita
+              {tFooter('locationShort')}
             </Link>
           </div>
         </div>

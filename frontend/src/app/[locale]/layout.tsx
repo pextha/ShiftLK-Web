@@ -156,7 +156,7 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const messages = await getMessages();
+  const messages = await getMessages({ locale });
 
   return (
     <html
@@ -164,7 +164,7 @@ export default async function LocaleLayout({
       className={`${inter.variable} ${outfit.variable} ${gemunuLibre.variable} ${notoSinhala.variable} ${anekTamil.variable} ${notoTamil.variable}`}
     >
       <body className="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-brand-neon selection:text-black">
-        <NextIntlClientProvider messages={messages}>
+        <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>
             <CartProvider>
               <Header />

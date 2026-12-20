@@ -55,7 +55,10 @@ export default async function ProductsPage({
   const appLocale = locale as AppLocale;
   const sParams = await searchParams;
 
-  const tSearch = await getTranslations('search');
+  const [tSearch, tFilters] = await Promise.all([
+    getTranslations({ locale, namespace: 'search' }),
+    getTranslations({ locale, namespace: 'filters' }),
+  ]);
 
   const currentPage = Math.max(1, parseInt(sParams.page || '1', 10) || 1);
   const pageSize = 12;
@@ -114,18 +117,10 @@ export default async function ProductsPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-800">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            {appLocale === 'si'
-              ? 'මෝටර්බයික් අමතර කොටස් සහ උපාංග නාමාවලිය'
-              : appLocale === 'ta'
-              ? 'மோட்டார் பைக் உதிரிப்பாகங்கள் மற்றும் பாகங்கள் பட்டியல்'
-              : 'Motorbike Spare Parts & Accessories Catalog'}
+            {tFilters('catalogTitle')}
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            {appLocale === 'si'
-              ? 'ඔරිජිනල් ඉන්දියන් බයික් අමතර කොටස් (Bajaj, Yamaha, TVS, Honda), මොඩිෆිකේෂන් කොටස්, බොඩි ස්ටිකර් සහ ප්‍රමිතිගත හෙල්මට්.'
-              : appLocale === 'ta'
-              ? 'அசல் இந்திய பைக் உதிரிப்பாகங்கள் (Bajaj, Yamaha, TVS, Honda), மாடிஃபிகேஷன் பாகங்கள், பாடி ஸ்டிக்கர்கள் மற்றும் ஹெல்மெட்டுகள்.'
-              : 'Genuine OEM Indian bike spares (Bajaj, Yamaha, TVS, Honda), custom modification parts, body stickers, and certified helmets.'}
+            {tFilters('catalogSubtitle')}
           </p>
         </div>
       </div>
@@ -151,9 +146,11 @@ export default async function ProductsPage({
           {pagination.totalPages > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-[#1d273a]">
               <p className="text-xs text-slate-400">
-                Showing page <span className="font-bold text-white">{pagination.page}</span> of{' '}
-                <span className="font-bold text-white">{pagination.totalPages}</span> (
-                {pagination.total} parts total)
+                {tFilters('showingPage', {
+                  page: pagination.page,
+                  totalPages: pagination.totalPages,
+                  total: pagination.total,
+                })}
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap justify-center">
@@ -163,12 +160,12 @@ export default async function ProductsPage({
                     className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#0b0f19] hover:bg-[#141b2b] border border-[#212c42] text-xs font-bold text-slate-200 hover:text-[#ccff00] transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    <span>Previous</span>
+                    <span>{tFilters('previous')}</span>
                   </Link>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#0b0f19]/50 border border-[#1d273a] text-xs font-bold text-slate-600 cursor-not-allowed">
                     <ChevronLeft className="w-4 h-4" />
-                    <span>Previous</span>
+                    <span>{tFilters('previous')}</span>
                   </span>
                 )}
 
@@ -191,12 +188,12 @@ export default async function ProductsPage({
                     href={buildPageHref(pagination.page + 1)}
                     className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#0b0f19] hover:bg-[#141b2b] border border-[#212c42] text-xs font-bold text-slate-200 hover:text-[#ccff00] transition-colors"
                   >
-                    <span>Next</span>
+                    <span>{tFilters('next')}</span>
                     <ChevronRight className="w-4 h-4" />
                   </Link>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#0b0f19]/50 border border-[#1d273a] text-xs font-bold text-slate-600 cursor-not-allowed">
-                    <span>Next</span>
+                    <span>{tFilters('next')}</span>
                     <ChevronRight className="w-4 h-4" />
                   </span>
                 )}
