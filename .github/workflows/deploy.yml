@@ -56,6 +56,10 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    env:
+      SSH_PORT: ${{ secrets.SSH_PORT || '21098' }}
+      SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+      NODE_VENV_API: ${{ vars.NODE_VENV_API }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -79,28 +83,46 @@ jobs:
 
       - name: Upload backend
         run: |
-          rsync -az --delete \
-            --exclude 'node_modules' \
-            --exclude 'tmp/' \
-            --exclude '.env' \
-            --exclude 'stderr.log' \
-            --exclude '.htaccess' \
-            --exclude 'uploads/' \
-            -e "ssh -p ${{ secrets.SSH_PORT || '21098' }}" \
-            dist prisma package.json package-lock.json \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/shiftlk-api/
+          SSH_CMD="ssh -p $SSH_PORT -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
+          for i in 1 2 3 4 5; do
+            if rsync -az --delete \
+              --exclude 'node_modules' \
+              --exclude 'tmp/' \
+              --exclude '.env' \
+              --exclude 'stderr.log' \
+              --exclude '.htaccess' \
+              --exclude 'uploads/' \
+              -e "$SSH_CMD" \
+              dist prisma package.json package-lock.json \
+              "$SSH_TARGET:~/shiftlk-api/"; then
+              exit 0
+            fi
+            echo "Upload attempt $i failed. Waiting $((i*20))s..."
+            sleep $((i*20))
+          done
+          echo "Upload failed after 5 attempts"
+          exit 1
 
       - name: Install, migrate, restart
         run: |
-          ssh -p "${{ secrets.SSH_PORT || '21098' }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
-            set -e
-            source "${{ vars.NODE_VENV_API }}"
-            cd ~/shiftlk-api
-            npm ci --omit=dev
-            npx prisma generate
-            npx prisma migrate deploy
-            mkdir -p tmp && touch tmp/restart.txt
-          '
+          cat > /tmp/remote.sh <<EOF
+          set -e
+          source "$NODE_VENV_API"
+          cd ~/shiftlk-api
+          npm ci --omit=dev
+          npx prisma generate
+          npx prisma migrate deploy
+          mkdir -p tmp && touch tmp/restart.txt
+          EOF
+          for i in 1 2 3 4 5; do
+            if ssh -p "$SSH_PORT" -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 "$SSH_TARGET" 'bash -s' < /tmp/remote.sh; then
+              exit 0
+            fi
+            echo "SSH attempt $i failed. Waiting $((i*20))s..."
+            sleep $((i*20))
+          done
+          echo "Remote step failed after 5 attempts"
+          exit 1
 
       - name: Health check
         run: |
@@ -115,6 +137,8 @@ jobs:
       run:
         working-directory: frontend
     env:
+      SSH_PORT: ${{ secrets.SSH_PORT || '21098' }}
+      SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
       NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
       NEXT_PUBLIC_WHATSAPP_NUMBER: ${{ vars.NEXT_PUBLIC_WHATSAPP_NUMBER }}
@@ -148,19 +172,35 @@ jobs:
 
       - name: Upload frontend
         run: |
-          rsync -az --delete \
-            --exclude 'tmp/' \
-            --exclude 'stderr.log' \
-            --exclude '.htaccess' \
-            --exclude '.well-known/' \
-            -e "ssh -p ${{ secrets.SSH_PORT || '21098' }}" \
-            .next/standalone/ \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/shiftlk-web/
+          SSH_CMD="ssh -p $SSH_PORT -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
+          for i in 1 2 3 4 5; do
+            if rsync -az --delete \
+              --exclude 'tmp/' \
+              --exclude 'stderr.log' \
+              --exclude '.htaccess' \
+              --exclude '.well-known/' \
+              -e "$SSH_CMD" \
+              .next/standalone/ \
+              "$SSH_TARGET:~/shiftlk-web/"; then
+              exit 0
+            fi
+            echo "Upload attempt $i failed. Waiting $((i*20))s..."
+            sleep $((i*20))
+          done
+          echo "Upload failed after 5 attempts"
+          exit 1
 
       - name: Restart
         run: |
-          ssh -p "${{ secrets.SSH_PORT || '21098' }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
-            'mkdir -p ~/shiftlk-web/tmp && touch ~/shiftlk-web/tmp/restart.txt'
+          for i in 1 2 3 4 5; do
+            if ssh -p "$SSH_PORT" -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 "$SSH_TARGET" \
+              'mkdir -p ~/shiftlk-web/tmp && touch ~/shiftlk-web/tmp/restart.txt'; then
+              exit 0
+            fi
+            echo "Restart attempt $i failed. Waiting $((i*20))s..."
+            sleep $((i*20))
+          done
+          exit 1
 
       - name: Health check
         run: |
