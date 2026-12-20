@@ -65,7 +65,7 @@ export default function Header() {
               className="flex items-center gap-1.5 text-brand-neon hover:opacity-80 transition-opacity whitespace-nowrap"
             >
               <WhatsAppIcon className="w-3.5 h-3.5 text-brand-neon shrink-0" />
-              <span>WhatsApp: 077 087 101899</span>
+              <span>WhatsApp: 077 087 1018</span>
             </a>
           </div>
         </div>
