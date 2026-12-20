@@ -6,9 +6,14 @@ import {
   Mail,
   Clock,
   Building,
-  HelpCircle,
+  ExternalLink,
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/common/WhatsAppIcon';
+
+const GOOGLE_MAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=53%2F1%2C+Palagama+Road%2C+Undurugoda%2C+Polgasowita%2C+Sri+Lanka';
+const PHONE_TEL_HREF = 'tel:+94770871018';
+const EMAIL_MAILTO_HREF = 'mailto:support@shiftlk.lk';
 
 interface ContactPageProps {
   params: Promise<{ locale: string }>;
@@ -47,19 +52,30 @@ export default async function ContactPage({ params }: ContactPageProps) {
 
       {/* Contact Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Physical Address */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-brand-neon/10 text-brand-neon border border-brand-neon/20 flex items-center justify-center">
-            <MapPin className="w-6 h-6" />
+        {/* Physical Address (Clickable -> Google Maps) */}
+        <a
+          href={GOOGLE_MAPS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group block bg-slate-900 border border-slate-800 hover:border-brand-neon/60 rounded-3xl p-6 sm:p-8 space-y-3 transition-all hover:shadow-[0_0_25px_rgba(204,255,0,0.1)]"
+        >
+          <div className="flex items-center justify-between">
+            <div className="w-12 h-12 rounded-2xl bg-brand-neon/10 text-brand-neon border border-brand-neon/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <MapPin className="w-6 h-6" />
+            </div>
+            <ExternalLink className="w-4 h-4 text-slate-500 group-hover:text-brand-neon transition-colors" />
           </div>
-          <h3 className="text-lg font-bold text-white">{tContact('storeLocationTitle')}</h3>
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <h3 className="text-lg font-bold text-white group-hover:text-brand-neon transition-colors">
+            {tContact('storeLocationTitle')}
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed group-hover:text-white transition-colors">
             {tContact('address')}
           </p>
-          <div className="text-xs text-slate-400 pt-2 border-t border-slate-800">
-            {tContact('storeLocationSub')}
+          <div className="text-xs text-slate-400 pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+            <span>{tContact('storeLocationSub')}</span>
+            <span className="text-brand-neon font-bold shrink-0">Google Maps →</span>
           </div>
-        </div>
+        </a>
 
         {/* WhatsApp & Hotline */}
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4">
@@ -91,9 +107,31 @@ export default async function ContactPage({ params }: ContactPageProps) {
             <Phone className="w-6 h-6" />
           </div>
           <h3 className="text-lg font-bold text-white">{tContact('telephoneEmailTitle')}</h3>
-          <div className="space-y-1 text-sm text-slate-300">
-            <div>{tContact('phoneLabel')} {tContact('phone')}</div>
-            <div>{tContact('emailLabel')} {tContact('email')}</div>
+          <div className="space-y-2 text-sm text-slate-300">
+            <div>
+              <a
+                href={PHONE_TEL_HREF}
+                className="inline-flex items-center gap-1.5 hover:text-brand-neon transition-colors font-semibold"
+              >
+                <Phone className="w-4 h-4 text-sky-400 shrink-0" />
+                <span>{tContact('phoneLabel')}</span>
+                <span className="underline decoration-sky-400/50 underline-offset-4">
+                  {tContact('phone')}
+                </span>
+              </a>
+            </div>
+            <div>
+              <a
+                href={EMAIL_MAILTO_HREF}
+                className="inline-flex items-center gap-1.5 hover:text-brand-neon transition-colors"
+              >
+                <Mail className="w-4 h-4 text-sky-400 shrink-0" />
+                <span>{tContact('emailLabel')}</span>
+                <span className="underline decoration-slate-600 underline-offset-4">
+                  {tContact('email')}
+                </span>
+              </a>
+            </div>
           </div>
         </div>
 

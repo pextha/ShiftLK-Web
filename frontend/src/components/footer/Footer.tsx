@@ -12,6 +12,11 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/common/WhatsAppIcon';
 
+const GOOGLE_MAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=53%2F1%2C+Palagama+Road%2C+Undurugoda%2C+Polgasowita%2C+Sri+Lanka';
+const PHONE_TEL_HREF = 'tel:+94770871018';
+const EMAIL_MAILTO_HREF = 'mailto:support@shiftlk.lk';
+
 export default function Footer() {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
@@ -200,18 +205,29 @@ export default function Footer() {
               {tFooter('mainStoreTitle')}
             </h4>
             <div className="space-y-2.5 text-xs text-slate-400">
-              <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-brand-neon shrink-0 mt-0.5" />
-                <span>{tContact('address')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-brand-neon shrink-0" />
-                <span>{tContact('phone')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-brand-neon shrink-0" />
-                <span>{tContact('email')}</span>
-              </div>
+              <a
+                href={GOOGLE_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-2 hover:text-brand-neon transition-colors group"
+              >
+                <MapPin className="w-4 h-4 text-brand-neon shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
+                <span className="group-hover:underline underline-offset-2">{tContact('address')}</span>
+              </a>
+              <a
+                href={PHONE_TEL_HREF}
+                className="flex items-center gap-2 hover:text-brand-neon transition-colors group"
+              >
+                <Phone className="w-4 h-4 text-brand-neon shrink-0 group-hover:scale-110 transition-transform" />
+                <span className="group-hover:underline underline-offset-2">{tContact('phone')}</span>
+              </a>
+              <a
+                href={EMAIL_MAILTO_HREF}
+                className="flex items-center gap-2 hover:text-brand-neon transition-colors group"
+              >
+                <Mail className="w-4 h-4 text-brand-neon shrink-0 group-hover:scale-110 transition-transform" />
+                <span className="group-hover:underline underline-offset-2">{tContact('email')}</span>
+              </a>
               <div className="pt-2">
                 <a
                   href="https://wa.me/94770871018"
