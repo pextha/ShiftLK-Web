@@ -14,7 +14,7 @@ import WhatsAppIcon from '@/components/common/WhatsAppIcon';
 
 const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/PXpFAqxinQ1FvzYv7';
 const PHONE_TEL_HREF = 'tel:+94770871018';
-const EMAIL_MAILTO_HREF = 'mailto:support@shiftlk.lk';
+const EMAIL_MAILTO_HREF = 'mailto:shiftlkspares@gmail.com';
 
 export default function Footer() {
   const tNav = useTranslations('nav');
