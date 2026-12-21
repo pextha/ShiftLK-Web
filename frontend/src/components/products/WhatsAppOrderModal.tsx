@@ -502,7 +502,7 @@ export default function WhatsAppOrderModal({
         setTimeout(() => {
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
-            videoRef.current.play().catch(() => {});
+            videoRef.current.play().catch(() => { });
           }
         }, 50);
         return;
@@ -585,29 +585,54 @@ export default function WhatsAppOrderModal({
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/orders', {
+      const response = await fetch(`${API_BASE}/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
         body: JSON.stringify({
-          productId: product.id,
-          quantity,
+          items: [
+            {
+              productId: product.id,
+              qty: quantity,
+            },
+          ],
           customerName: customerName.trim(),
           phone: phoneRes.cleanNumber,
-          secondaryPhone: cleanSecondaryPhone,
+          ...(cleanSecondaryPhone ? { secondaryPhone: cleanSecondaryPhone } : {}),
           address: address.trim(),
           district,
-          notes: notes.trim(),
+          ...(notes.trim() ? { notes: notes.trim() } : {}),
           locale,
-          reservationId: reservationId || undefined,
+          ...(reservationId ? { reservationId } : {}),
           paymentSlipUrl,
           transferRemark: customerName.trim(),
         }),
       });
 
-      const data = await response.json();
+      const json = await response.json().catch(() => null);
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || t('submitError'));
+      if (!response.ok) {
+        const errField = json?.error;
+        const firstDetail = Array.isArray(errField?.details)
+          ? errField.details[0]?.message
+          : undefined;
+        const errorMessage =
+          firstDetail ||
+          (typeof errField === 'string'
+            ? errField
+            : typeof errField?.message === 'string'
+            ? errField.message
+            : typeof json?.message === 'string'
+            ? json.message
+            : t('submitError'));
+        throw new Error(errorMessage);
+      }
+
+      const orderResult = json?.data || json;
+      if (!orderResult?.orderCode) {
+        throw new Error(t('submitError'));
       }
 
       // Mark order completed so reservation isn't released when modal closes
@@ -616,8 +641,8 @@ export default function WhatsAppOrderModal({
       setReservationId(null);
 
       setSuccessOrder({
-        orderCode: data.orderCode,
-        whatsAppUrl: data.whatsAppUrl,
+        orderCode: orderResult.orderCode,
+        whatsAppUrl: orderResult.whatsAppUrl,
       });
 
       if (onOrderCompleted) {
@@ -626,7 +651,9 @@ export default function WhatsAppOrderModal({
     } catch (err: unknown) {
       console.error('Order creation error:', err);
       const message =
-        err instanceof Error ? err.message : t('submitError');
+        err instanceof Error && err.message && err.message !== '[object Object]'
+          ? err.message
+          : t('submitError');
       setGeneralError(message);
     } finally {
       setIsSubmitting(false);
@@ -667,17 +694,15 @@ export default function WhatsAppOrderModal({
           {/* Live 10-Minute Temporary Stock Reservation Countdown Bar */}
           {!successOrder && (
             <div
-              className={`px-4 sm:px-6 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${
-                isUrgentCountdown
-                  ? 'bg-red-950/90 border-red-800/80 text-red-200'
-                  : 'bg-[#0b1320] border-slate-800/90 text-slate-200'
-              }`}
+              className={`px-4 sm:px-6 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${isUrgentCountdown
+                ? 'bg-red-950/90 border-red-800/80 text-red-200'
+                : 'bg-[#0b1320] border-slate-800/90 text-slate-200'
+                }`}
             >
               <div className="flex items-center gap-2">
                 <Clock
-                  className={`w-4 h-4 shrink-0 ${
-                    isUrgentCountdown ? 'text-red-400 animate-pulse' : 'text-[#ccff00]'
-                  }`}
+                  className={`w-4 h-4 shrink-0 ${isUrgentCountdown ? 'text-red-400 animate-pulse' : 'text-[#ccff00]'
+                    }`}
                 />
                 <span>
                   {isReserving
@@ -688,11 +713,10 @@ export default function WhatsAppOrderModal({
 
               <div className="flex items-center gap-2">
                 <span
-                  className={`font-mono font-black text-sm px-2.5 py-0.5 rounded-lg border ${
-                    isUrgentCountdown
-                      ? 'bg-red-900/80 border-red-500 text-white'
-                      : 'bg-slate-950 border-[#ccff00]/40 text-[#ccff00]'
-                  }`}
+                  className={`font-mono font-black text-sm px-2.5 py-0.5 rounded-lg border ${isUrgentCountdown
+                    ? 'bg-red-900/80 border-red-500 text-white'
+                    : 'bg-slate-950 border-[#ccff00]/40 text-[#ccff00]'
+                    }`}
                 >
                   {formatCountdown(secondsLeft)}
                 </span>
@@ -866,11 +890,10 @@ export default function WhatsAppOrderModal({
                     <span>
                       {deliveryDetails.isStickerSpeedPost
                         ? t('slSpeedPostStickers')
-                        : `${t('delivery')} (${localizeDistrict(district, locale)} • ${
-                            totalWeightKg < 1
-                              ? `${Math.round(totalWeightKg * 1000)}g`
-                              : `${totalWeightKg} ${tProd('kg')}`
-                          } ${t('packedLabel')}):`}
+                        : `${t('delivery')} (${localizeDistrict(district, locale)} • ${totalWeightKg < 1
+                          ? `${Math.round(totalWeightKg * 1000)}g`
+                          : `${totalWeightKg} ${tProd('kg')}`
+                        } ${t('packedLabel')}):`}
                     </span>
                   </span>
                   <span className="text-slate-300 font-semibold font-mono">
@@ -1005,11 +1028,10 @@ export default function WhatsAppOrderModal({
                       }}
                       onBlur={handlePhoneBlur}
                       placeholder="077 123 4567"
-                      className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none ${
-                        phoneError
-                          ? 'border-red-500 focus:border-red-500 ring-1 ring-red-500/20'
-                          : 'border-slate-700/80 focus:border-[#ccff00] focus:ring-1 focus:ring-[#ccff00]/40'
-                      }`}
+                      className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none ${phoneError
+                        ? 'border-red-500 focus:border-red-500 ring-1 ring-red-500/20'
+                        : 'border-slate-700/80 focus:border-[#ccff00] focus:ring-1 focus:ring-[#ccff00]/40'
+                        }`}
                     />
                     {phoneError && <p className="text-[11px] text-red-400 mt-1">{phoneError}</p>}
                   </div>
@@ -1028,11 +1050,10 @@ export default function WhatsAppOrderModal({
                       }}
                       onBlur={handleSecondaryPhoneBlur}
                       placeholder={t('phone2Placeholder')}
-                      className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none ${
-                        secondaryPhoneError
-                          ? 'border-red-500 focus:border-red-500 ring-1 ring-red-500/20'
-                          : 'border-slate-700/80 focus:border-[#ccff00] focus:ring-1 focus:ring-[#ccff00]/40'
-                      }`}
+                      className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none ${secondaryPhoneError
+                        ? 'border-red-500 focus:border-red-500 ring-1 ring-red-500/20'
+                        : 'border-slate-700/80 focus:border-[#ccff00] focus:ring-1 focus:ring-[#ccff00]/40'
+                        }`}
                     />
                     {secondaryPhoneError && (
                       <p className="text-[11px] text-red-400 mt-1">{secondaryPhoneError}</p>
@@ -1203,7 +1224,7 @@ export default function WhatsAppOrderModal({
                   <div className="p-3.5 rounded-2xl bg-emerald-950/40 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       {uploadedSlipMime === 'application/pdf' ||
-                      paymentSlipUrl.toLowerCase().endsWith('.pdf') ? (
+                        paymentSlipUrl.toLowerCase().endsWith('.pdf') ? (
                         <div className="w-12 h-12 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-300 shrink-0">
                           <FileText className="w-6 h-6" />
                         </div>

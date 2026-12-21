@@ -28,6 +28,9 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/common/WhatsAppIcon';
 
+const API_BASE =
+  (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1').replace(/\/$/, '');
+
 export default function CartDrawer() {
   const locale = useLocale() as AppLocale;
   const tModal = useTranslations('orderModal');
@@ -123,9 +126,12 @@ export default function CartDrawer() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/orders', {
+      const response = await fetch(`${API_BASE}/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
         body: JSON.stringify({
           items: items.map((item) => ({
             productId: item.productId,
@@ -135,31 +141,52 @@ export default function CartDrawer() {
           phone: phoneRes.cleanNumber,
           address: address.trim(),
           district,
-          notes: notes.trim(),
+          ...(notes.trim() ? { notes: notes.trim() } : {}),
           locale,
         }),
       });
 
-      const data = await response.json();
+      const json = await response.json().catch(() => null);
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Failed to place order');
+      if (!response.ok) {
+        const errField = json?.error;
+        const firstDetail = Array.isArray(errField?.details)
+          ? errField.details[0]?.message
+          : undefined;
+        const errorMessage =
+          firstDetail ||
+          (typeof errField === 'string'
+            ? errField
+            : typeof errField?.message === 'string'
+            ? errField.message
+            : typeof json?.message === 'string'
+            ? json.message
+            : tModal('submitError'));
+        throw new Error(errorMessage);
+      }
+
+      const orderResult = json?.data || json;
+      if (!orderResult?.orderCode) {
+        throw new Error(tModal('submitError'));
       }
 
       setSuccessOrder({
-        orderCode: data.orderCode,
-        whatsAppUrl: data.whatsAppUrl,
+        orderCode: orderResult.orderCode,
+        whatsAppUrl: orderResult.whatsAppUrl,
         total: grandTotal,
         itemCount: totalItemsCount,
       });
       clearCart();
       setStep('success');
 
-      if (typeof window !== 'undefined' && data.whatsAppUrl) {
-        window.open(data.whatsAppUrl, '_blank');
+      if (typeof window !== 'undefined' && orderResult.whatsAppUrl) {
+        window.open(orderResult.whatsAppUrl, '_blank');
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unable to submit order. Please try again.';
+      const msg =
+        err instanceof Error && err.message && err.message !== '[object Object]'
+          ? err.message
+          : tModal('submitError');
       setGeneralError(msg);
     } finally {
       setIsSubmitting(false);
