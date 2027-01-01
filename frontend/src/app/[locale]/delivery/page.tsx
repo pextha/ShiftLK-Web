@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { getDeliveryZones } from '@/services/deliveryService';
+import { getDeliveryZones, SL_POST_STICKER_RATES } from '@/services/deliveryService';
 import { formatLKR } from '@/lib/utils/currency';
 import {
   localizeDistrict,
@@ -107,6 +107,33 @@ export default async function DeliveryPage({ params }: DeliveryPageProps) {
               {tDelivery('stickerTip')}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* SL Post Courier (40kg) Weight-Based Sticker Rates Table */}
+      <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+            <span>{tDelivery('stickerCardTitle')} — SL Post Courier (0 – 40 kg)</span>
+          </h2>
+          <span className="text-xs text-emerald-400 font-semibold">
+            {tDelivery('serviceVal')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+          {SL_POST_STICKER_RATES.map((tier) => (
+            <div
+              key={tier.label}
+              className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex flex-col justify-between gap-1"
+            >
+              <span className="text-[11px] font-semibold text-slate-400">{tier.label}</span>
+              <span className="text-sm font-mono font-black text-emerald-400">
+                {formatLKR(tier.fee, appLocale)}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 

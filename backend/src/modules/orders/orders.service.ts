@@ -774,6 +774,7 @@ export class OrdersService {
       itemsSummary,
       district: input.district,
       deliveryCost,
+      isSpeedPost: allItemsAreStickers && totalWeightKg <= 40,
       total: grandTotal,
       customerName: input.customerName,
       phone: localSecondaryPhone

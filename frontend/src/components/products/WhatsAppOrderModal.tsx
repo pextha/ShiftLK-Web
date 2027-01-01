@@ -988,7 +988,9 @@ export default function WhatsAppOrderModal({
                     <Truck className="w-3.5 h-3.5 text-[#ccff00]" />
                     <span>
                       {deliveryDetails.isStickerSpeedPost
-                        ? t('slSpeedPostStickers')
+                        ? t('slSpeedPostStickers', {
+                            tier: deliveryDetails.speedPostTierLabel || '0–250g',
+                          })
                         : `${t('delivery')} (${localizeDistrict(district, locale)} • ${totalWeightKg < 1
                           ? `${Math.round(totalWeightKg * 1000)}g`
                           : `${totalWeightKg} ${tProd('kg')}`

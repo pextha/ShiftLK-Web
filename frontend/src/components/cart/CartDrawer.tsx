@@ -325,7 +325,9 @@ export default function CartDrawer() {
               <div className="flex items-center justify-between text-slate-400">
                 <span>
                   {deliveryDetails.isStickerSpeedPost
-                    ? tProd('slSpeedPostBadge')
+                    ? tProd('slSpeedPostBadge', {
+                        tier: deliveryDetails.speedPostTierLabel || '0–250g',
+                      })
                     : tCart('courierDistrict', { district: localizeDistrict(district, locale) })}
                 </span>
                 <span className="font-mono text-white font-semibold">
@@ -576,7 +578,9 @@ export default function CartDrawer() {
                     <Scale className="w-3 h-3 text-slate-500" />
                     <span>
                       {deliveryDetails.isStickerSpeedPost
-                        ? tProd('slSpeedPostBadge')
+                        ? tProd('slSpeedPostBadge', {
+                            tier: deliveryDetails.speedPostTierLabel || '0–250g',
+                          })
                         : tCart('courierWeight', { weight: totalWeightKg.toFixed(2) })}
                     </span>
                   </span>

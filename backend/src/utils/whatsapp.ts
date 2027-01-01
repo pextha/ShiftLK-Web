@@ -14,6 +14,7 @@ export interface WhatsAppOrderMessageParams {
   itemsSummary?: string;
   district: string;
   deliveryCost: number;
+  isSpeedPost?: boolean;
   total: number;
   customerName: string;
   phone: string;
@@ -44,6 +45,7 @@ export function buildWhatsAppOrderMessage(params: WhatsAppOrderMessageParams): s
     itemsSummary,
     district,
     deliveryCost,
+    isSpeedPost,
     total,
     customerName,
     phone,
@@ -59,7 +61,7 @@ export function buildWhatsAppOrderMessage(params: WhatsAppOrderMessageParams): s
   const safeNotes = notes ? sanitizeText(notes) : '';
 
   const deliveryMethodText =
-    deliveryCost === 220
+    isSpeedPost || deliveryCost === 220
       ? locale === 'si'
         ? '(SL Speed Post - ස්ටිකර්)'
         : locale === 'ta'

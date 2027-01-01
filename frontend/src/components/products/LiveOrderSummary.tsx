@@ -516,7 +516,9 @@ export default function LiveOrderSummary({
             </span>
             {deliveryDetails.isStickerSpeedPost && (
               <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/30 font-semibold">
-                {t('slSpeedPostBadge')}
+                {t('slSpeedPostBadge', {
+                  tier: deliveryDetails.speedPostTierLabel || '0–250g',
+                })}
               </span>
             )}
           </span>
