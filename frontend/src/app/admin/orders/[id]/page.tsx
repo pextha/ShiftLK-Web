@@ -131,8 +131,8 @@ export default function OrderDetailPage() {
     );
   }
 
-  // Clean phone for WhatsApp link
-  let cleanPhone = order.phone.replace(/\D/g, '');
+  // Clean WhatsApp phone (prefer dedicated whatsappPhone, fallback to primary phone)
+  let cleanPhone = (order.whatsappPhone || order.phone || '').replace(/\D/g, '');
   if (cleanPhone.startsWith('0')) cleanPhone = '94' + cleanPhone.slice(1);
   if (!cleanPhone.startsWith('94') && cleanPhone.length === 9) cleanPhone = '94' + cleanPhone;
 
@@ -377,6 +377,11 @@ export default function OrderDetailPage() {
                 {order.secondaryPhone && (
                   <p className="text-xs text-slate-300 font-mono font-semibold mt-0.5 print:text-black">
                     Alt: {order.secondaryPhone}
+                  </p>
+                )}
+                {order.whatsappPhone && (
+                  <p className="text-xs text-emerald-400 font-mono font-semibold mt-0.5 print:text-black">
+                    WhatsApp: {order.whatsappPhone}
                   </p>
                 )}
                 <p className="text-xs text-slate-400 mt-2 print:text-gray-600">

@@ -39,6 +39,10 @@ const envSchema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().min(1, 'R2_SECRET_ACCESS_KEY is required in .env'),
   R2_BUCKET_NAME: z.string().min(1, 'R2_BUCKET_NAME is required in .env'),
   R2_PUBLIC_DOMAIN: z.string().optional().default(''),
+  // Optional Meta WhatsApp Cloud API (for automatic customer WhatsApp order confirmations)
+  WHATSAPP_CLOUD_ACCESS_TOKEN: z.string().optional().default(''),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional().default(''),
+  WHATSAPP_API_VERSION: z.string().optional().default('v21.0'),
 });
 
 const parsed = envSchema.safeParse(process.env);

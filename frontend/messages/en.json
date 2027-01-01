@@ -112,7 +112,10 @@
     "address": "Delivery Address",
     "placedOn": "Ordered On",
     "needHelpTitle": "Have a question about this order?",
-    "needHelpBtn": "Message Us on WhatsApp"
+    "needHelpBtn": "Message Us on WhatsApp",
+    "recentOrdersTitle": "Your Recent Orders on This Device",
+    "recentOrdersSubtitle": "Click any order below to check live status anytime — even if you didn't write down the Order ID.",
+    "checkStatusBtn": "Check Status"
   },
   "search": {
     "placeholder": "Search bike parts (Bajaj, Yamaha...), sticker kits, helmets, accessories...",
@@ -268,6 +271,14 @@
     "phone1Label": "Phone Number 1 (Primary / WhatsApp)",
     "phone2Label": "Phone Number 2 (Alternative / Secondary)",
     "phone2Placeholder": "071 987 6543 (Optional)",
+    "whatsappNumberLabel": "WhatsApp Number (for Order ID & Tracking)",
+    "whatsappSameAsPhone1": "Same as Phone 1",
+    "whatsappNumberHint": "Used to send your Order ID, receipt, and courier tracking updates on WhatsApp.",
+    "whatsappPhoneRequired": "Please enter your WhatsApp number",
+    "copyOrderCodeBtn": "Copy ID",
+    "whatsappAutoSentNotice": "Order ID & Track Order link sent automatically to your WhatsApp!",
+    "savedOnDeviceNotice": "Order ID auto-saved under Track Order on this device so you can check status anytime.",
+    "saveOrderToMyWhatsAppBtn": "Save Order ID & Tracking Link to My WhatsApp",
     "phonePlaceholder": "e.g. 077 087 1018",
     "phoneError": "Please enter a valid Sri Lankan phone number (e.g. 07X XXXXXXX or +94 7X XXXXXXX)",
     "address": "Delivery Street Address & Town",

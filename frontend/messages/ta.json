@@ -112,7 +112,10 @@
     "address": "விநியோக முகவரி",
     "placedOn": "ஓடர் திகதி",
     "needHelpTitle": "இந்த ஓடர் தொடர்பான உதவி தேவையா?",
-    "needHelpBtn": "வாட்ஸ்அப்பில் செய்தி அனுப்புக"
+    "needHelpBtn": "வாட்ஸ்அப்பில் செய்தி அனுப்புக",
+    "recentOrdersTitle": "இந்த சாதனத்தில் நீங்கள் செய்த சமீபத்திய ஓடர்கள்",
+    "recentOrdersSubtitle": "ஓடர் இலக்கத்தை மறந்தாலும் கீழே கிளிக் செய்து எப்போது வேண்டுமானாலும் நிலையை பார்க்கலாம்.",
+    "checkStatusBtn": "நிலையைப் பார்"
   },
   "search": {
     "placeholder": "மோட்டார் பைக் பாகங்கள் (Bajaj, Yamaha...), பாடி ஸ்டிக்கர், ஹெல்மெட், உதிரிப்பாகங்கள்...",
@@ -268,6 +271,14 @@
     "phone1Label": "தொலைபேசி இலக்கம் 1 (முதன்மை / WhatsApp)",
     "phone2Label": "தொலைபேசி இலக்கம் 2 (மாற்று இலக்கம்)",
     "phone2Placeholder": "071 987 6543 (விருப்பத்தேர்வு)",
+    "whatsappNumberLabel": "WhatsApp இலக்கம் (ஓடர் ID & நிலை அறிய)",
+    "whatsappSameAsPhone1": "தொலைபேசி 1 போலவே",
+    "whatsappNumberHint": "உங்கள் ஓடர் இலக்கம் மற்றும் கூரியர் விபரங்களை WhatsApp இல் பெற.",
+    "whatsappPhoneRequired": "உங்கள் WhatsApp இலக்கத்தை உள்ளிடுக",
+    "copyOrderCodeBtn": "நகலெடு",
+    "whatsappAutoSentNotice": "ஓடர் இலக்கம் மற்றும் Track இணைப்பு உங்கள் WhatsApp க்கு தானாக அனுப்பப்பட்டது!",
+    "savedOnDeviceNotice": "உங்கள் ஓடர் இலக்கம் இந்த சாதனத்தின் Track Order பக்கத்தில் தானாக சேமிக்கப்பட்டது.",
+    "saveOrderToMyWhatsAppBtn": "ஓடர் ID & Track இணைப்பை என் WhatsApp இல் சேமிக்கவும்",
     "phonePlaceholder": "உதா: 077 087 1018",
     "phoneError": "சரியான இலங்கை தொலைபேசி இலக்கத்தை உள்ளிடுக (உதா: 07X XXXXXXX அல்லது +94 7X XXXXXXX)",
     "address": "பொருளை விநியோகிக்க வேண்டிய முகவரி",

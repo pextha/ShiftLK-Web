@@ -234,7 +234,7 @@ export default function OrdersPage() {
                 </tr>
               ) : (
                 orders.map((o) => {
-                  const cleanPhone = getCleanPhone(o.phone);
+                  const cleanPhone = getCleanPhone(o.whatsappPhone || o.phone);
                   const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
                     `Hello ${o.customerName}, this is ShiftLK Spares regarding your order #${o.orderCode}.`
                   )}`;
@@ -274,6 +274,11 @@ export default function OrdersPage() {
                         {o.secondaryPhone && (
                           <div className="text-[10.5px] text-slate-400 font-mono mt-0.5">
                             Alt: {o.secondaryPhone}
+                          </div>
+                        )}
+                        {o.whatsappPhone && o.whatsappPhone !== o.phone && (
+                          <div className="text-[10.5px] text-emerald-400 font-mono mt-0.5">
+                            WA: {o.whatsappPhone}
                           </div>
                         )}
                         {o.paymentSlipUrl && (

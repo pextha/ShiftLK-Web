@@ -29,6 +29,7 @@ export async function getAdminOrders(req: Request, res: Response, next: NextFunc
         { customerName: { contains: q } },
         { phone: { contains: q } },
         { secondaryPhone: { contains: q } },
+        { whatsappPhone: { contains: q } },
         { trackingNumber: { contains: q } },
       ];
     }
@@ -73,6 +74,7 @@ export async function getAdminOrders(req: Request, res: Response, next: NextFunc
       customerName: o.customerName,
       phone: o.phone,
       secondaryPhone: o.secondaryPhone,
+      whatsappPhone: o.whatsappPhone,
       address: o.address,
       district: o.district,
       status: o.status,

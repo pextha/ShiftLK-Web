@@ -10,6 +10,7 @@ import { localizeDistrict, localizeProvince } from '@/lib/utils/locale-labels';
 import { validateSriLankanPhone } from '@/lib/utils/phone-validator';
 import { getDeliveryFeeDetails } from '@/services/deliveryService';
 import { resolveProductImageUrl } from '@/lib/utils/image';
+import { saveRecentOrder } from '@/lib/utils/recent-orders';
 import {
   X,
   Truck,
@@ -100,6 +101,8 @@ export default function WhatsAppOrderModal({
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [secondaryPhone, setSecondaryPhone] = useState('');
+  const [whatsappSameAsPrimary, setWhatsappSameAsPrimary] = useState(true);
+  const [whatsappPhone, setWhatsappPhone] = useState('');
   const [address, setAddress] = useState('');
   const [district, setDistrict] = useState(selectedDistrict || 'Colombo');
   const [notes, setNotes] = useState('');
@@ -125,11 +128,14 @@ export default function WhatsAppOrderModal({
   // Status & Validation State
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [secondaryPhoneError, setSecondaryPhoneError] = useState<string | null>(null);
+  const [whatsappPhoneError, setWhatsappPhoneError] = useState<string | null>(null);
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successOrder, setSuccessOrder] = useState<{
     orderCode: string;
     whatsAppUrl?: string;
+    customerWhatsAppSaveUrl?: string;
+    whatsappAutoSent?: boolean;
   } | null>(null);
 
   const reservationIdRef = useRef<string | null>(null);
@@ -405,6 +411,20 @@ export default function WhatsAppOrderModal({
     }
   };
 
+  const handleWhatsAppPhoneBlur = () => {
+    if (whatsappSameAsPrimary || !whatsappPhone.trim()) {
+      setWhatsappPhoneError(null);
+      return;
+    }
+    const res = validateSriLankanPhone(whatsappPhone);
+    if (!res.isValid) {
+      setWhatsappPhoneError(t('phoneError'));
+    } else {
+      setWhatsappPhoneError(null);
+      setWhatsappPhone(res.formattedLocal);
+    }
+  };
+
   // Compress high-resolution mobile camera images on HTML5 canvas if > 1.5MB or > 2000px
   const compressImageIfNeeded = async (file: File): Promise<File> => {
     if (!file.type.startsWith('image/')) return file;
@@ -610,6 +630,21 @@ export default function WhatsAppOrderModal({
     }
     setSecondaryPhoneError(null);
 
+    let cleanWhatsAppPhone: string = phoneRes.cleanNumber;
+    if (!whatsappSameAsPrimary) {
+      if (!whatsappPhone.trim()) {
+        setWhatsappPhoneError(t('whatsappPhoneRequired'));
+        return;
+      }
+      const waRes = validateSriLankanPhone(whatsappPhone.trim());
+      if (!waRes.isValid) {
+        setWhatsappPhoneError(t('phoneError'));
+        return;
+      }
+      cleanWhatsAppPhone = waRes.cleanNumber;
+    }
+    setWhatsappPhoneError(null);
+
     if (!address.trim()) {
       setGeneralError(t('addressRequired'));
       return;
@@ -645,6 +680,7 @@ export default function WhatsAppOrderModal({
           customerName: customerName.trim(),
           phone: phoneRes.cleanNumber,
           ...(cleanSecondaryPhone ? { secondaryPhone: cleanSecondaryPhone } : {}),
+          whatsappPhone: cleanWhatsAppPhone,
           address: address.trim(),
           district,
           ...(notes.trim() ? { notes: notes.trim() } : {}),
@@ -684,9 +720,21 @@ export default function WhatsAppOrderModal({
       reservationIdRef.current = null;
       setReservationId(null);
 
+      // Save order code locally on customer's device so they NEVER lose it even if popup closes!
+      saveRecentOrder({
+        orderCode: orderResult.orderCode,
+        phone: phoneRes.formattedLocal,
+        whatsappPhone: whatsappSameAsPrimary ? phoneRes.formattedLocal : whatsappPhone.trim(),
+        productName: product.name,
+        total,
+        createdAt: new Date().toISOString(),
+      });
+
       setSuccessOrder({
         orderCode: orderResult.orderCode,
         whatsAppUrl: orderResult.whatsAppUrl,
+        customerWhatsAppSaveUrl: orderResult.customerWhatsAppSaveUrl,
+        whatsappAutoSent: Boolean(orderResult.whatsappAutoSent),
       });
 
       if (onOrderCompleted) {
@@ -835,12 +883,40 @@ export default function WhatsAppOrderModal({
                 <h4 className="text-xl font-black text-white mb-1">
                   {t('orderConfirmedHeading')}
                 </h4>
-                <div className="inline-block bg-slate-950 border border-[#ccff00]/40 px-4 py-1.5 rounded-xl font-mono text-base font-black text-[#ccff00] mb-2 shadow-sm">
-                  {successOrder.orderCode}
+                <div className="inline-flex items-center gap-2 bg-slate-950 border border-[#ccff00]/50 px-3.5 py-1.5 rounded-xl mb-2 shadow-sm">
+                  <span className="font-mono text-base font-black text-[#ccff00]">
+                    {successOrder.orderCode}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(successOrder.orderCode, 'orderCode')}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-white transition-colors cursor-pointer"
+                  >
+                    {copiedField === 'orderCode' ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-400" />
+                        <span className="text-emerald-400">{t('copiedLabel')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3 text-[#ccff00]" />
+                        <span>{t('copyOrderCodeBtn')}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
                   {t('successDescDirect')}
                 </p>
+                {successOrder.whatsappAutoSent ? (
+                  <p className="text-[11px] text-emerald-400 font-semibold mt-1.5">
+                    ✓ {t('whatsappAutoSentNotice')}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-[#ccff00]/90 font-medium mt-1.5">
+                    ✓ {t('savedOnDeviceNotice')}
+                  </p>
+                )}
               </div>
 
               <div className="w-full bg-slate-950/90 border border-slate-800 rounded-2xl p-4 text-left text-xs space-y-2">
@@ -893,6 +969,18 @@ export default function WhatsAppOrderModal({
               </div>
 
               <div className="w-full pt-2 flex flex-col gap-2.5">
+                {successOrder.customerWhatsAppSaveUrl && (
+                  <a
+                    href={successOrder.customerWhatsAppSaveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba59] text-black font-black py-3.5 px-6 rounded-2xl transition-all text-sm shadow-lg"
+                  >
+                    <WhatsAppIcon className="w-4 h-4 text-black" />
+                    <span>{t('saveOrderToMyWhatsAppBtn')}</span>
+                  </a>
+                )}
+
                 <Link
                   href={`/track-order?code=${encodeURIComponent(successOrder.orderCode)}&phone=${encodeURIComponent(phone)}`}
                   onClick={onClose}
@@ -1163,6 +1251,55 @@ export default function WhatsAppOrderModal({
                       <p className="text-[11px] text-red-400 mt-1">{secondaryPhoneError}</p>
                     )}
                   </div>
+                </div>
+
+                {/* WhatsApp Number (for Order ID & Status updates) */}
+                <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+                      <WhatsAppIcon className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>{t('whatsappNumberLabel')} *</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={whatsappSameAsPrimary}
+                        onChange={(e) => {
+                          setWhatsappSameAsPrimary(e.target.checked);
+                          if (e.target.checked) setWhatsappPhoneError(null);
+                        }}
+                        className="rounded border-slate-700 bg-slate-900 text-[#ccff00] focus:ring-[#ccff00] w-3.5 h-3.5"
+                      />
+                      <span>{t('whatsappSameAsPhone1')}</span>
+                    </label>
+                  </div>
+
+                  {!whatsappSameAsPrimary && (
+                    <div>
+                      <input
+                        type="tel"
+                        required
+                        value={whatsappPhone}
+                        onChange={(e) => {
+                          setWhatsappPhone(e.target.value);
+                          if (whatsappPhoneError) setWhatsappPhoneError(null);
+                        }}
+                        onBlur={handleWhatsAppPhoneBlur}
+                        placeholder="077 123 4567"
+                        className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-all outline-none ${
+                          whatsappPhoneError
+                            ? 'border-red-500 focus:border-red-500 ring-1 ring-red-500/20'
+                            : 'border-slate-700/80 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30'
+                        }`}
+                      />
+                      {whatsappPhoneError && (
+                        <p className="text-[11px] text-red-400 mt-1">{whatsappPhoneError}</p>
+                      )}
+                    </div>
+                  )}
+                  <p className="text-[10.5px] text-slate-400">
+                    {t('whatsappNumberHint')}
+                  </p>
                 </div>
               </div>
 

@@ -20,6 +20,7 @@ export const createOrderSchema = z.object({
   customerName: z.string().min(2, 'Name must be at least 2 characters').max(100),
   phone: z.string().min(9, 'Phone number is required').max(25),
   secondaryPhone: z.string().max(25).optional(),
+  whatsappPhone: z.string().max(25).optional(),
   address: z.string().min(5, 'Delivery address must be at least 5 characters').max(300),
   district: z.string().min(2, 'District is required').max(60),
   notes: z.string().max(500).optional(),

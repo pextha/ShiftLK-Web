@@ -189,6 +189,7 @@ export function toPublicOrderDto(order: any) {
     customerName: order.customerName,
     phone: order.phone,
     secondaryPhone: order.secondaryPhone || null,
+    whatsappPhone: order.whatsappPhone || null,
     address: order.address,
     district: order.district,
     deliveryCost: Number(order.deliveryCost),

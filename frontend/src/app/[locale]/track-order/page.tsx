@@ -9,6 +9,7 @@ import { AppLocale } from '@/lib/db/schema.types';
 import { formatLKR } from '@/lib/utils/currency';
 import { localizeDistrict } from '@/lib/utils/locale-labels';
 import { validateSriLankanPhone } from '@/lib/utils/phone-validator';
+import { getRecentOrders, SavedRecentOrder } from '@/lib/utils/recent-orders';
 import {
   Search,
   Package,
@@ -80,6 +81,12 @@ function TrackOrderContent() {
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [copiedTracking, setCopiedTracking] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [recentOrders, setRecentOrders] = useState<SavedRecentOrder[]>([]);
+
+  useEffect(() => {
+    setRecentOrders(getRecentOrders());
+  }, []);
 
   const performLookup = async (codeToLookup: string, phoneToLookup: string) => {
     setError(null);
@@ -221,6 +228,68 @@ function TrackOrderContent() {
           </div>
         )}
       </div>
+
+      {/* Auto-Saved Recent Orders on This Device */}
+      {recentOrders.length > 0 && (
+        <div className="bg-slate-900/70 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-3.5">
+          <div>
+            <h2 className="text-sm font-black text-white flex items-center gap-2">
+              <Clock className="w-4 h-4 text-brand-neon" />
+              <span>{t('recentOrdersTitle')}</span>
+            </h2>
+            <p className="text-[11px] text-slate-400 mt-0.5">{t('recentOrdersSubtitle')}</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {recentOrders.map((ro) => (
+              <div
+                key={ro.orderCode}
+                className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-brand-neon/50 transition-all flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-sm font-black text-brand-neon">
+                      {ro.orderCode}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(ro.orderCode);
+                        setCopiedCode(ro.orderCode);
+                        setTimeout(() => setCopiedCode(null), 1800);
+                      }}
+                      className="p-1 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                      title="Copy Order ID"
+                    >
+                      {copiedCode === ro.orderCode ? (
+                        <Check className="w-3 h-3 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-xs font-semibold text-white truncate">{ro.productName}</p>
+                  <p className="text-[11px] text-slate-400 font-mono">
+                    {formatLKR(ro.total, locale)} • {ro.phone}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderCode(ro.orderCode);
+                    setPhone(ro.phone);
+                    performLookup(ro.orderCode, ro.phone);
+                  }}
+                  className="shrink-0 px-3 py-2 rounded-xl bg-brand-neon/15 hover:bg-brand-neon text-brand-neon hover:text-black border border-brand-neon/40 text-xs font-black transition-all cursor-pointer"
+                >
+                  {t('checkStatusBtn')}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Order Status Result */}
       {order && (

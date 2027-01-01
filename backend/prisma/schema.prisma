@@ -229,6 +229,7 @@ model Order {
   customerName     String      @map("customer_name") @db.VarChar(255)
   phone            String      @db.VarChar(30)
   secondaryPhone   String?     @map("secondary_phone") @db.VarChar(30)
+  whatsappPhone    String?     @map("whatsapp_phone") @db.VarChar(30)
   address          String      @db.Text
   district         String      @db.VarChar(100)
   deliveryCost     Decimal     @map("delivery_cost") @db.Decimal(10, 2)
@@ -249,6 +250,7 @@ model Order {
 
   @@index([orderCode])
   @@index([phone])
+  @@index([whatsappPhone])
   @@index([status])
   @@index([createdAt])
   @@map("orders")

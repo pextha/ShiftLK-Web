@@ -112,7 +112,10 @@
     "address": "ලිපිනය",
     "placedOn": "ඇණවුම් කළ දිනය",
     "needHelpTitle": "මෙම ඇණවුම පිළිබඳව විමසීමට අවශ්‍යද?",
-    "needHelpBtn": "වට්ස්ඇප් පණිවිඩයක් යවන්න"
+    "needHelpBtn": "වට්ස්ඇප් පණිවිඩයක් යවන්න",
+    "recentOrdersTitle": "මෙම උපාංගයෙන් කළ ඔබගේ මෑත ඇණවුම්",
+    "recentOrdersSubtitle": "ඇණවුම් අංකය අමතක වුවත් පහතින් click කර ඕනෑම වෙලාවක live status පරීක්ෂා කළ හැක.",
+    "checkStatusBtn": "Status බලන්න"
   },
   "search": {
     "placeholder": "මෝටර්බයික් අමතර කොටස් (Bajaj, Yamaha...), බොඩි ස්ටිකර්, හෙල්මට්, උපාංග සොයන්න...",
@@ -268,6 +271,14 @@
     "phone1Label": "දුරකථන අංකය 1 (ප්‍රධාන / WhatsApp අංකය)",
     "phone2Label": "දුරකථන අංකය 2 (අමතර දුරකථන අංකය)",
     "phone2Placeholder": "071 987 6543 (විකල්ප)",
+    "whatsappNumberLabel": "WhatsApp අංකය (ඇණවුම් අංකය සහ Status ලබාගැනීමට)",
+    "whatsappSameAsPhone1": "දුරකථන අංකය 1 මයි",
+    "whatsappNumberHint": "ඔබගේ ඇණවුම් අංකය (Order ID) සහ කුරියර් තොරතුරු WhatsApp හරහා ලබාගැනීමට.",
+    "whatsappPhoneRequired": "කරුණාකර ඔබගේ WhatsApp අංකය ඇතුළත් කරන්න",
+    "copyOrderCodeBtn": "Copy කරන්න",
+    "whatsappAutoSentNotice": "ඇණවුම් අංකය සහ Track Link එක ඔබගේ WhatsApp වෙත ස්වයංක්‍රීයව යවන ලදී!",
+    "savedOnDeviceNotice": "මෙම ඇණවුම් අංකය ඔබගේ දුරකථනයේ/පරිගණකයේ Track Order පිටුවේ ස්වයංක්‍රීයව සුරැකුණි — ඕනෑම වෙලාවක status බැලිය හැක.",
+    "saveOrderToMyWhatsAppBtn": "ඇණවුම් අංකය සහ විස්තර මගේ WhatsApp එකට Save කරගන්න",
     "phonePlaceholder": "උදා: 077 087 1018",
     "phoneError": "කරුණාකර වලංගු ශ්‍රී ලාංකික දුරකථන අංකයක් ඇතුළත් කරන්න (උදා: 07X XXXXXXX හෝ +94 7X XXXXXXX)",
     "address": "භාණ්ඩය ගෙනැවිත් භාරදිය යුතු ලිපිනය",

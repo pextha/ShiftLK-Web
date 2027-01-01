@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { AppError } from '../../middlewares/errorHandler';
 import { validateSriLankanPhone } from '../../utils/phoneValidator';
 import { buildWhatsAppOrderMessage, getWhatsAppUrl } from '../../utils/whatsapp';
+import { sendCustomerOrderConfirmationWhatsApp } from '../../utils/whatsappCloud';
 import { formatLKR } from '../../utils/currency';
 import { deliveryService } from '../delivery/delivery.service';
 import { generateNextOrderCode } from '../../utils/orderCode';
@@ -369,6 +370,19 @@ export class OrdersService {
       localSecondaryPhone = secValidation.formattedLocal;
     }
 
+    let formattedWhatsAppPhone: string = phoneValidation.formattedInternational;
+    if (input.whatsappPhone && input.whatsappPhone.trim().length > 0) {
+      const waValidation = validateSriLankanPhone(input.whatsappPhone.trim());
+      if (!waValidation.isValid) {
+        throw new AppError(
+          'INVALID_WHATSAPP_PHONE',
+          waValidation.error || 'Invalid WhatsApp phone number',
+          400
+        );
+      }
+      formattedWhatsAppPhone = waValidation.formattedInternational;
+    }
+
     // 3. Find and validate district
     const zone = await prisma.deliveryZone.findUnique({
       where: { district: input.district },
@@ -717,6 +731,7 @@ export class OrdersService {
           customerName: input.customerName.trim(),
           phone: phoneValidation.formattedInternational,
           secondaryPhone: formattedSecondaryPhone,
+          whatsappPhone: formattedWhatsAppPhone,
           address: input.address.trim(),
           district: input.district.trim(),
           deliveryCost,
@@ -793,12 +808,42 @@ export class OrdersService {
 
     const whatsAppUrl = getWhatsAppUrl(whatsAppMessage, sysSetting?.whatsappNumber || undefined);
 
+    // 8. Auto-send confirmation + Order ID + Track link to customer's WhatsApp (when Meta Cloud API env vars are set)
+    //    Also returns a 1-click `customerWhatsAppSaveUrl` so customer can save receipt to their own WhatsApp anytime!
+    const receiptItemsText = validatedItems
+      .map((item, idx) => {
+        const designTag = item.designCode
+          ? ` [ID: ${item.designCode}${item.designName ? ` - ${item.designName}` : ''}]`
+          : '';
+        return `  ${idx + 1}. ${item.productName}${designTag} × ${item.qty} = ${formatLKR(
+          item.unitPrice * item.qty,
+          input.locale || 'en'
+        )}`;
+      })
+      .join('\n');
+
+    const waCloudResult = await sendCustomerOrderConfirmationWhatsApp({
+      orderCode: createdOrder.orderCode,
+      customerName: input.customerName.trim(),
+      customerPhoneLocal: phoneValidation.formattedLocal,
+      whatsappPhoneInternational: formattedWhatsAppPhone,
+      itemsSummary: receiptItemsText,
+      subtotal,
+      deliveryCost,
+      total: grandTotal,
+      district: input.district,
+      locale: input.locale,
+    });
+
     return {
       orderCode: createdOrder.orderCode,
       subtotal,
       deliveryCost,
       total: grandTotal,
       status: createdOrder.status,
+      whatsappPhone: formattedWhatsAppPhone,
+      whatsappAutoSent: waCloudResult.sent,
+      customerWhatsAppSaveUrl: waCloudResult.saveUrl,
       whatsAppUrl,
       whatsAppMessage,
     };
@@ -833,7 +878,8 @@ export class OrdersService {
     if (
       !order ||
       (order.phone !== phoneValidation.formattedInternational &&
-        order.secondaryPhone !== phoneValidation.formattedInternational)
+        order.secondaryPhone !== phoneValidation.formattedInternational &&
+        order.whatsappPhone !== phoneValidation.formattedInternational)
     ) {
       throw new AppError(
         'ORDER_NOT_FOUND',
