@@ -226,7 +226,17 @@
     "notSureFitTitle": "Not Sure If It Fits Your Bike?",
     "notSureFitDesc": "Send your bike model, manufacturing year, or a photo of your old part on WhatsApp. Our technicians will verify exact OEM fitment before dispatch.",
     "slSpeedPostBadge": "SL Speed Post (< 250g)",
-    "deliveryOptionLabel": "{district} ({province}) — Delivery {fee}"
+    "deliveryOptionLabel": "{district} ({province}) — Delivery {fee}",
+    "designsAvailableBadge": "{count} Designs",
+    "selectDesignsTitle": "Select Designs & Quantities",
+    "selectDesignsHint": "Pick one or more designs below and set how many pieces you need of each — checkout all together with one delivery fee!",
+    "designIdLabel": "ID",
+    "designStockLeft": "{qty} left",
+    "designSoldOut": "Sold Out",
+    "selectedDesignsSummary": "{designs} design(s) • {pieces} total pcs",
+    "clearSelection": "Clear all",
+    "selectDesignPrompt": "Select at least 1 design above to buy",
+    "tapToPreview": "Preview"
   },
   "orderModal": {
     "title": "Direct Buy & Bank Transfer Checkout",
@@ -308,6 +318,8 @@
     "extraWeightFormula": "1kg ({baseFee}) + {extraKg}kg (@ {rate}/kg)",
     "reserveError": "Unable to reserve stock for this item.",
     "extendError": "Could not extend reservation timer.",
+    "selectedDesignsTitle": "Selected Designs",
+    "designCodePrefix": "Design ID",
     "uploadError": "Unable to upload bank slip. Please try again.",
     "submitError": "Error creating order. Please try again."
   },

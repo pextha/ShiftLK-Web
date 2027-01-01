@@ -3,6 +3,39 @@ import { prisma } from '../../lib/prisma';
 import { AppError } from '../../middlewares/errorHandler';
 import { auditService } from '../audit/audit.service';
 import { shouldHideProfitForUser, csvCell } from '../../utils/serializers';
+import { normalizeStoredImageUrl } from '../../lib/r2';
+
+function normalizeVariantsInput(rawVariants: any[] | undefined) {
+  if (!Array.isArray(rawVariants)) return undefined;
+  const seenCodes = new Set<string>();
+  return rawVariants.map((v, idx) => {
+    const code = String(v.designCode || '').trim().toUpperCase();
+    if (!code) {
+      throw new AppError('INVALID_DESIGN_CODE', 'Every product design must have a Design ID', 400);
+    }
+    if (seenCodes.has(code)) {
+      throw new AppError(
+        'DUPLICATE_DESIGN_CODE',
+        `Duplicate Design ID "${code}". Each design inside a product must have a unique ID.`,
+        400
+      );
+    }
+    seenCodes.add(code);
+    return {
+      id: typeof v.id === 'string' && v.id.trim() ? v.id.trim() : undefined,
+      designCode: code,
+      name: v.name ? String(v.name).trim() : null,
+      imageUrl: v.imageUrl ? normalizeStoredImageUrl(String(v.imageUrl).trim()) : null,
+      stockQty: Math.max(0, Number(v.stockQty) || 0),
+      priceOverride:
+        v.priceOverride !== undefined && v.priceOverride !== null && Number(v.priceOverride) > 0
+          ? Number(v.priceOverride)
+          : null,
+      displayOrder: v.displayOrder !== undefined ? Number(v.displayOrder) : idx,
+      isActive: v.isActive !== undefined ? Boolean(v.isActive) : true,
+    };
+  });
+}
 
 export async function getAdminProducts(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -19,6 +52,7 @@ export async function getAdminProducts(req: Request, res: Response, next: NextFu
         { partNumber: { contains: q } },
         { slug: { contains: q } },
         { translations: { some: { name: { contains: q } } } },
+        { variants: { some: { designCode: { contains: q } } } },
       ];
     }
     if (category && category !== 'all') {
@@ -41,6 +75,7 @@ export async function getAdminProducts(req: Request, res: Response, next: NextFu
           translations: true,
           images: true,
           compatibilities: true,
+          variants: { orderBy: { displayOrder: 'asc' } },
         },
       }),
       shouldHideProfitForUser(req.user?.role),
@@ -70,6 +105,16 @@ export async function getAdminProducts(req: Request, res: Response, next: NextFu
         translations: p.translations,
         images: p.images,
         compatibilities: p.compatibilities,
+        variants: p.variants.map((v) => ({
+          id: v.id,
+          designCode: v.designCode,
+          name: v.name,
+          imageUrl: v.imageUrl ? normalizeStoredImageUrl(v.imageUrl) : null,
+          stockQty: v.stockQty,
+          priceOverride: v.priceOverride !== null ? Number(v.priceOverride) : null,
+          displayOrder: v.displayOrder,
+          isActive: v.isActive,
+        })),
       };
     });
 
@@ -98,6 +143,14 @@ export async function createProduct(req: Request, res: Response, next: NextFunct
       throw new AppError('SLUG_EXISTS', `Product with slug "${body.slug}" already exists`, 409);
     }
 
+    const normalizedVariants = normalizeVariantsInput(body.variants);
+    const hasVariants = normalizedVariants && normalizedVariants.length > 0;
+    const computedStockQty = hasVariants
+      ? normalizedVariants
+          .filter((v) => v.isActive)
+          .reduce((sum, v) => sum + v.stockQty, 0)
+      : body.stockQty;
+
     const product = await prisma.$transaction(async (tx) => {
       const created = await tx.product.create({
         data: {
@@ -108,7 +161,7 @@ export async function createProduct(req: Request, res: Response, next: NextFunct
           condition: body.condition,
           sellingPrice: body.sellingPrice,
           costPrice: body.costPrice,
-          stockQty: body.stockQty,
+          stockQty: computedStockQty,
           lowStockThreshold: body.lowStockThreshold ?? 5,
           weightKg: body.weightKg || 1.0,
           isActive: body.isActive ?? true,
@@ -139,13 +192,41 @@ export async function createProduct(req: Request, res: Response, next: NextFunct
                 })),
               }
             : undefined,
+          variants: hasVariants
+            ? {
+                create: normalizedVariants.map((v) => ({
+                  designCode: v.designCode,
+                  name: v.name,
+                  imageUrl: v.imageUrl,
+                  stockQty: v.stockQty,
+                  priceOverride: v.priceOverride,
+                  displayOrder: v.displayOrder,
+                  isActive: v.isActive,
+                })),
+              }
+            : undefined,
         },
         include: {
           translations: true,
           images: true,
           compatibilities: true,
+          variants: { orderBy: { displayOrder: 'asc' } },
         },
       });
+
+      if (computedStockQty > 0) {
+        await tx.stockMovement.create({
+          data: {
+            productId: created.id,
+            changeQty: computedStockQty,
+            reason: 'RESTOCK',
+            note: hasVariants
+              ? `Initial stock across ${normalizedVariants.length} designs`
+              : 'Initial product stock',
+            userId: req.user?.id,
+          },
+        });
+      }
 
       return created;
     });
@@ -172,12 +253,15 @@ export async function updateProduct(req: Request, res: Response, next: NextFunct
 
     const existing = await prisma.product.findUnique({
       where: { id },
-      include: { translations: true },
+      include: { translations: true, variants: true },
     });
 
     if (!existing) {
       throw new AppError('PRODUCT_NOT_FOUND', 'Product not found', 404);
     }
+
+    const normalizedVariants =
+      body.variants !== undefined ? normalizeVariantsInput(body.variants) : undefined;
 
     const updated = await prisma.$transaction(async (tx) => {
       // If translations provided, delete old and create new
@@ -225,6 +309,74 @@ export async function updateProduct(req: Request, res: Response, next: NextFunct
         }
       }
 
+      // Sync product variants (preserve IDs where possible so historical OrderItem links remain intact)
+      let syncedStockQty: number | undefined = body.stockQty;
+      if (normalizedVariants !== undefined) {
+        const existingById = new Map(existing.variants.map((v) => [v.id, v]));
+
+        // Delete removed variants first so renamed designCodes don't clash on unique constraint
+        const incomingIds = new Set(
+          normalizedVariants.map((v) => v.id).filter((vid): vid is string => Boolean(vid))
+        );
+        const idsToDelete = existing.variants
+          .filter((ev) => !incomingIds.has(ev.id))
+          .map((ev) => ev.id);
+
+        if (idsToDelete.length > 0) {
+          await tx.productVariant.deleteMany({
+            where: { id: { in: idsToDelete }, productId: id },
+          });
+        }
+
+        // Temporarily rename designCodes of kept rows that might collide with another kept row's new code
+        const keptVariants = normalizedVariants.filter((v) => v.id && existingById.has(v.id));
+        for (const v of keptVariants) {
+          const prev = existingById.get(v.id!)!;
+          if (prev.designCode !== v.designCode) {
+            await tx.productVariant.update({
+              where: { id: v.id! },
+              data: { designCode: `__TMP_${v.id!.slice(-8)}_${Date.now()}` },
+            });
+          }
+        }
+
+        for (const v of normalizedVariants) {
+          if (v.id && existingById.has(v.id)) {
+            await tx.productVariant.update({
+              where: { id: v.id },
+              data: {
+                designCode: v.designCode,
+                name: v.name,
+                imageUrl: v.imageUrl,
+                stockQty: v.stockQty,
+                priceOverride: v.priceOverride,
+                displayOrder: v.displayOrder,
+                isActive: v.isActive,
+              },
+            });
+          } else {
+            await tx.productVariant.create({
+              data: {
+                productId: id,
+                designCode: v.designCode,
+                name: v.name,
+                imageUrl: v.imageUrl,
+                stockQty: v.stockQty,
+                priceOverride: v.priceOverride,
+                displayOrder: v.displayOrder,
+                isActive: v.isActive,
+              },
+            });
+          }
+        }
+
+        if (normalizedVariants.length > 0) {
+          syncedStockQty = normalizedVariants
+            .filter((v) => v.isActive)
+            .reduce((sum, v) => sum + v.stockQty, 0);
+        }
+      }
+
       const prod = await tx.product.update({
         where: { id },
         data: {
@@ -235,7 +387,7 @@ export async function updateProduct(req: Request, res: Response, next: NextFunct
           condition: body.condition,
           sellingPrice: body.sellingPrice,
           costPrice: body.costPrice,
-          stockQty: body.stockQty,
+          stockQty: syncedStockQty,
           lowStockThreshold: body.lowStockThreshold,
           weightKg: body.weightKg,
           isActive: body.isActive,
@@ -244,8 +396,24 @@ export async function updateProduct(req: Request, res: Response, next: NextFunct
           translations: true,
           images: true,
           compatibilities: true,
+          variants: { orderBy: { displayOrder: 'asc' } },
         },
       });
+
+      if (syncedStockQty !== undefined && syncedStockQty !== existing.stockQty) {
+        await tx.stockMovement.create({
+          data: {
+            productId: id,
+            changeQty: syncedStockQty - existing.stockQty,
+            reason: 'MANUAL_ADJUSTMENT',
+            note:
+              normalizedVariants && normalizedVariants.length > 0
+                ? `Design variants updated (${existing.stockQty} -> ${syncedStockQty})`
+                : `Product edited (${existing.stockQty} -> ${syncedStockQty})`,
+            userId: req.user?.id,
+          },
+        });
+      }
 
       return prod;
     });
@@ -385,6 +553,7 @@ export async function getAdminProductById(req: Request, res: Response, next: Nex
           translations: true,
           images: { orderBy: { displayOrder: 'asc' } },
           compatibilities: true,
+          variants: { orderBy: { displayOrder: 'asc' } },
         },
       }),
       shouldHideProfitForUser(req.user?.role),
@@ -406,6 +575,16 @@ export async function getAdminProductById(req: Request, res: Response, next: Nex
         profitMarginPercent: hideProfit ? 0 : Math.round(margin * 10) / 10,
         profitPerUnit: hideProfit ? 0 : Math.round((selling - cost) * 100) / 100,
         weightKg: Number(product.weightKg),
+        variants: product.variants.map((v) => ({
+          id: v.id,
+          designCode: v.designCode,
+          name: v.name,
+          imageUrl: v.imageUrl ? normalizeStoredImageUrl(v.imageUrl) : null,
+          stockQty: v.stockQty,
+          priceOverride: v.priceOverride !== null ? Number(v.priceOverride) : null,
+          displayOrder: v.displayOrder,
+          isActive: v.isActive,
+        })),
       },
     });
   } catch (error) {

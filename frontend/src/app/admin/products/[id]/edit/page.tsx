@@ -32,6 +32,10 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/common/Toast';
 import { ImageUploadDropzone } from '@/components/admin/ui/ImageUploadDropzone';
+import {
+  ProductVariantsEditor,
+  ProductVariantFormItem,
+} from '@/components/admin/products/ProductVariantsEditor';
 import { QuickAddCategoryDialog } from '@/components/admin/categories/QuickAddCategoryDialog';
 import { QuickAddBrandDialog } from '@/components/admin/brands/QuickAddBrandDialog';
 
@@ -90,6 +94,9 @@ export default function EditProductPage() {
 
   // Images
   const [images, setImages] = useState<ImageItem[]>([]);
+
+  // Multi-Design Variants
+  const [variants, setVariants] = useState<ProductVariantFormItem[]>([]);
 
   // Compatibilities
   const [compatibilities, setCompatibilities] = useState<CompatibilityItem[]>([]);
@@ -173,6 +180,26 @@ export default function EditProductPage() {
         );
       } else {
         setCompatibilities([]);
+      }
+
+      if (product.variants && product.variants.length > 0) {
+        setVariants(
+          product.variants.map((v: any, idx: number) => ({
+            id: v.id,
+            designCode: v.designCode || '',
+            name: v.name || '',
+            imageUrl: v.imageUrl || '',
+            stockQty: Number(v.stockQty ?? 0),
+            priceOverride:
+              v.priceOverride !== null && v.priceOverride !== undefined
+                ? String(v.priceOverride)
+                : '',
+            displayOrder: v.displayOrder ?? idx,
+            isActive: v.isActive ?? true,
+          }))
+        );
+      } else {
+        setVariants([]);
       }
     }
   }, [product]);
@@ -397,6 +424,43 @@ export default function EditProductPage() {
         : nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) ||
       `part-${Date.now().toString(36)}`;
 
+    if (variants.length > 0) {
+      const seenCodes = new Set<string>();
+      for (const v of variants) {
+        const code = v.designCode.trim().toUpperCase();
+        if (!code) {
+          toastError('Every design must have a Design ID (e.g. D-01)');
+          return;
+        }
+        if (seenCodes.has(code)) {
+          toastError(`Duplicate Design ID "${code}". Each design must have a unique ID.`);
+          return;
+        }
+        seenCodes.add(code);
+      }
+    }
+
+    const formattedVariants = variants.map((v, idx) => ({
+      ...(v.id ? { id: v.id } : {}),
+      designCode: v.designCode.trim().toUpperCase(),
+      name: v.name.trim() || null,
+      imageUrl: v.imageUrl.trim() || null,
+      stockQty: Math.max(0, Number(v.stockQty) || 0),
+      priceOverride:
+        v.priceOverride.trim() !== '' && Number(v.priceOverride) > 0
+          ? Number(v.priceOverride)
+          : null,
+      displayOrder: idx,
+      isActive: v.isActive,
+    }));
+
+    const effectiveStockQty =
+      formattedVariants.length > 0
+        ? formattedVariants
+            .filter((v) => v.isActive)
+            .reduce((sum, v) => sum + v.stockQty, 0)
+        : Number(stockQty) || 0;
+
     const payload = {
       slug: cleanSlug,
       partNumber: partNumber.trim() || generateSmartPartNumber(),
@@ -405,13 +469,14 @@ export default function EditProductPage() {
       condition,
       costPrice: cost,
       sellingPrice: selling,
-      stockQty: Number(stockQty) || 0,
+      stockQty: effectiveStockQty,
       lowStockThreshold: Number(lowStockThreshold) || 5,
       weightKg: Number(weightKg) || 1.0,
       isActive,
       translations,
       images: validImages.length > 0 ? validImages : undefined,
       compatibilities: validCompatibilities.length > 0 ? validCompatibilities : undefined,
+      variants: formattedVariants,
     };
 
     updateMutation.mutate(payload);
@@ -879,6 +944,28 @@ export default function EditProductPage() {
             />
           </Card>
 
+          {/* Section 3B: Multiple Designs / Variants (Optional — Stickers, Decals, Colors) */}
+          <Card className="p-6 space-y-4 border-brand-neon/25">
+            <div>
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Layers className="w-4 h-4 text-brand-neon" />
+                Product Designs / Variants (Optional)
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Upload multiple sticker designs or color options under this single product. Each
+                design gets its own unique Design ID so customers can pick multiple designs &amp;
+                quantities in one checkout!
+              </p>
+            </div>
+
+            <ProductVariantsEditor
+              variants={variants}
+              onChange={setVariants}
+              baseSellingPrice={selling}
+              partNumberPrefix={partNumber}
+            />
+          </Card>
+
           {/* Section 4: Vehicle Compatibility */}
           <Card className="p-6 space-y-4">
             <div className="flex items-center justify-between">
@@ -1030,14 +1117,32 @@ export default function EditProductPage() {
               </Link>
             </h2>
 
-            <Input
-              label="Stock Quantity *"
-              type="number"
-              min="0"
-              value={stockQty}
-              onChange={(e) => setStockQty(e.target.value)}
-              required
-            />
+            {variants.length > 0 ? (
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-brand-neon/30 space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-300">Total Stock (Auto-Synced)</span>
+                  <span className="font-mono font-black text-brand-neon text-base">
+                    {variants
+                      .filter((v) => v.isActive)
+                      .reduce((sum, v) => sum + (Number(v.stockQty) || 0), 0)}{' '}
+                    units
+                  </span>
+                </div>
+                <p className="text-[10.5px] text-slate-400">
+                  Automatically summed from {variants.filter((v) => v.isActive).length} active
+                  designs. Update per-design stock in the Product Designs section.
+                </p>
+              </div>
+            ) : (
+              <Input
+                label="Stock Quantity *"
+                type="number"
+                min="0"
+                value={stockQty}
+                onChange={(e) => setStockQty(e.target.value)}
+                required
+              />
+            )}
 
             <div>
               <Input

@@ -3,8 +3,20 @@ import { ordersService } from './orders.service';
 
 export async function createReservation(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { productId, qty } = req.body;
-    const result = await ordersService.createReservation(productId, Number(qty));
+    const items = Array.isArray(req.body.items)
+      ? req.body.items.map((it: any) => ({
+          productId: String(it.productId),
+          variantId: it.variantId ? String(it.variantId) : undefined,
+          qty: Number(it.qty),
+        }))
+      : [
+          {
+            productId: String(req.body.productId),
+            variantId: req.body.variantId ? String(req.body.variantId) : undefined,
+            qty: Number(req.body.qty),
+          },
+        ];
+    const result = await ordersService.createReservation(items);
     res.status(201).json({ data: result });
   } catch (error) {
     next(error);

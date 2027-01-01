@@ -108,6 +108,7 @@ export async function getPaginatedProducts(
         weight_kg: item.weight_kg,
         is_active: item.is_active,
         images: item.images,
+        variants: item.variants || [],
         name: item.name,
         description: item.description,
         compatibility: (item.compatibility || []).map((c, i) => ({
@@ -181,6 +182,7 @@ export async function getProductBySlug(
         weight_kg: item.weight_kg,
         is_active: item.is_active,
         images: item.images,
+        variants: item.variants || [],
         name: item.name,
         description: item.description,
         compatibility: (item.compatibility || []).map((c, i) => ({

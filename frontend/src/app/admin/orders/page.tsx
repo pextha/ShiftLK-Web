@@ -300,10 +300,22 @@ export default function OrdersPage() {
                       {/* Items */}
                       <td className="p-3">
                         <span className="text-slate-300 font-semibold">
-                          {o.itemsCount} {o.itemsCount === 1 ? 'part' : 'parts'}
+                          {o.itemsCount} {o.itemsCount === 1 ? 'line' : 'lines'}
                         </span>
-                        <div className="text-[10px] text-slate-500 truncate max-w-xs">
-                          {o.items?.map((i: any) => `${i.productName} (x${i.qty})`).join(', ')}
+                        <div className="text-[10px] text-slate-400 truncate max-w-xs space-y-0.5 mt-0.5">
+                          {o.items?.map((i: any) => (
+                            <div key={i.id} className="truncate flex items-center gap-1">
+                              {i.designCode && (
+                                <span className="px-1.5 py-0.2 rounded bg-brand-neon/15 border border-brand-neon/40 text-brand-neon font-mono font-black text-[9.5px] shrink-0">
+                                  {i.designCode}
+                                </span>
+                              )}
+                              <span className="truncate">
+                                {i.productName}
+                                {i.designName ? ` (${i.designName})` : ''} ×{i.qty}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       </td>
 

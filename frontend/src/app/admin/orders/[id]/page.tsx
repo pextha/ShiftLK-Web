@@ -156,7 +156,11 @@ export default function OrderDetailPage() {
           i.productName ||
           i.product?.slug ||
           'Spare Part'
-        }* (#${i.product?.partNumber || i.partNumber || ''})\n   ${i.qty} × ${formatLKR(
+        }*${
+          i.designCode
+            ? ` [Design ID: ${i.designCode}${i.designName ? ` - ${i.designName}` : ''}]`
+            : ''
+        } (#${i.product?.partNumber || i.partNumber || ''})\n   ${i.qty} × ${formatLKR(
           i.unitPrice
         )} = *${formatLKR(Number(i.unitPrice) * i.qty)}*`
     ),
@@ -426,15 +430,41 @@ export default function OrderDetailPage() {
                 <tbody className="divide-y divide-slate-800/60 print:divide-gray-300">
                   {order.items?.map((item: any) => {
                     const lineTotal = Number(item.unitPrice) * item.qty;
+                    const displayName =
+                      item.productName ||
+                      item.product?.translations?.find((t: any) => t.language === 'en')?.name ||
+                      item.product?.slug ||
+                      'Spare Part';
+                    const displayPartNo = item.partNumber || item.product?.partNumber || '';
                     return (
                       <tr key={item.id} className="hover:bg-slate-900/30 print:hover:bg-transparent">
                         <td className="p-3">
-                          <span className="font-mono font-bold text-brand-neon block print:text-black">
-                            {item.partNumber}
-                          </span>
-                          <span className="font-bold text-white text-xs print:text-black">
-                            {item.productName}
-                          </span>
+                          <div className="flex items-start gap-2.5">
+                            {item.designImageUrl && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={resolveProductImageUrl(item.designImageUrl)}
+                                alt={item.designCode || displayName}
+                                className="w-11 h-11 rounded-lg object-cover border border-slate-700 shrink-0 print:w-9 print:h-9"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-mono font-bold text-slate-400 text-[11px] print:text-black">
+                                  #{displayPartNo}
+                                </span>
+                                {item.designCode && (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-neon/15 border border-brand-neon/50 font-mono font-black text-[11px] text-brand-neon print:bg-gray-200 print:text-black print:border-black">
+                                    Design ID: {item.designCode}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-bold text-white text-xs block mt-0.5 print:text-black">
+                                {displayName}
+                                {item.designName ? ` — ${item.designName}` : ''}
+                              </span>
+                            </div>
+                          </div>
                         </td>
                         <td className="p-3 text-center font-bold text-white text-sm print:text-black">
                           {item.qty}

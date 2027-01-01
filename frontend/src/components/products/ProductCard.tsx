@@ -17,6 +17,7 @@ import {
   Bike,
   ChevronRight,
   Zap,
+  Layers,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -106,6 +107,16 @@ export default function ProductCard({ product, onQuickOrder }: ProductCardProps)
             </span>
           )}
         </div>
+
+        {/* Multi-Design Count Badge (Bottom Left) */}
+        {product.variants && product.variants.length > 0 && (
+          <div className="absolute bottom-2.5 left-2.5 z-10">
+            <span className="inline-flex items-center gap-1 bg-black/85 text-[#ccff00] border border-[#ccff00]/50 text-[10px] font-black px-2.5 py-0.5 rounded-full backdrop-blur-md shadow">
+              <Layers className="w-3 h-3" />
+              <span>{t('designsAvailableBadge', { count: product.variants.length })}</span>
+            </span>
+          </div>
+        )}
       </Link>
 
       {/* Content Container */}

@@ -110,6 +110,17 @@ export class ProductsService {
             name: { contains: q },
           },
         },
+        {
+          variants: {
+            some: {
+              isActive: true,
+              OR: [
+                { designCode: { contains: q } },
+                { name: { contains: q } },
+              ],
+            },
+          },
+        },
       ];
     }
 
@@ -136,6 +147,10 @@ export class ProductsService {
           translations: true,
           images: true,
           compatibilities: true,
+          variants: {
+            where: { isActive: true },
+            orderBy: { displayOrder: 'asc' },
+          },
         },
       }),
     ]);
@@ -164,6 +179,10 @@ export class ProductsService {
         translations: true,
         images: true,
         compatibilities: true,
+        variants: {
+          where: { isActive: true },
+          orderBy: { displayOrder: 'asc' },
+        },
       },
     });
 

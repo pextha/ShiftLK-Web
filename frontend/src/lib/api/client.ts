@@ -36,6 +36,15 @@ export interface ApiProductItem {
   name: string;
   description: string;
   images: string[];
+  variants?: Array<{
+    id: string;
+    design_code: string;
+    name?: string | null;
+    image_url?: string | null;
+    stock_qty: number;
+    selling_price: number;
+    display_order: number;
+  }>;
   compatibility: Array<{
     make: string;
     model: string;
@@ -70,6 +79,7 @@ export interface CreateOrderPayload {
   district: string;
   items: Array<{
     productId: string;
+    variantId?: string;
     qty: number;
   }>;
   notes?: string;

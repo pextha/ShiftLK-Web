@@ -226,7 +226,17 @@
     "notSureFitTitle": "உங்கள் பைக்கிற்கு பொருந்துமா என சந்தேகமா?",
     "notSureFitDesc": "உங்கள் பைக் மாடல், ஆண்டு அல்லது பழைய பாகத்தின் புகைப்படத்தை வாட்ஸ்அப் செய்யுங்கள். எமது தொழில்நுட்பவியலாளர்கள் சரிபார்த்து உதவுவார்கள்.",
     "slSpeedPostBadge": "SL Speed Post (< 250g)",
-    "deliveryOptionLabel": "{district} ({province}) — விநியோகம் {fee}"
+    "deliveryOptionLabel": "{district} ({province}) — விநியோகம் {fee}",
+    "designsAvailableBadge": "{count} வடிவமைப்புகள்",
+    "selectDesignsTitle": "வடிவமைப்புகள் (Designs) மற்றும் அளவைத் தேர்ந்தெடுக்கவும்",
+    "selectDesignsHint": "கீழே உள்ள ஒன்று அல்லது அதற்கு மேற்பட்ட வடிவமைப்புகளைத் தேர்ந்தெடுத்து தேவையான எண்ணிக்கையை அமைக்கவும் — ஒரே விநியோகக் கட்டணத்தில் ஒன்றாக வாங்குங்கள்!",
+    "designIdLabel": "ID",
+    "designStockLeft": "{qty} உள்ளன",
+    "designSoldOut": "இல்லை",
+    "selectedDesignsSummary": "{designs} வடிவமைப்பு(கள்) • மொத்தம் {pieces} எண்ணிக்கை",
+    "clearSelection": "அனைத்தையும் அழி",
+    "selectDesignPrompt": "வாங்குவதற்கு மேலே குறைந்தது 1 வடிவமைப்பையாவது தேர்ந்தெடுக்கவும்",
+    "tapToPreview": "பார்வை"
   },
   "orderModal": {
     "title": "நேரடி கொள்முதல் & வங்கி ரசீது பதிவேற்றம்",
@@ -308,6 +318,8 @@
     "extraWeightFormula": "1kg ({baseFee}) + {extraKg}kg ({rate}/kg)",
     "reserveError": "இந்தப் பொருளை தற்காலிகமாக ஒதுக்க முடியவில்லை.",
     "extendError": "நேரத்தை நீட்டிக்க முடியவில்லை.",
+    "selectedDesignsTitle": "தேர்ந்தெடுக்கப்பட்ட வடிவமைப்புகள்",
+    "designCodePrefix": "வடிவமைப்பு ID",
     "uploadError": "வங்கி ரசீதை பதிவேற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
     "submitError": "ஓடரை பதிவு செய்வதில் பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்."
   },

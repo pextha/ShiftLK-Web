@@ -46,6 +46,9 @@ interface TrackedOrder {
   updatedAt?: string;
   items: Array<{
     productId: string;
+    variantId?: string | null;
+    designCode?: string | null;
+    designName?: string | null;
     qty: number;
     unitPrice: number;
     productName: string;
@@ -423,9 +426,15 @@ function TrackOrderContent() {
                       ) : (
                         <p className="text-sm font-bold text-white truncate">{item.productName}</p>
                       )}
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
+                      <div className="flex items-center gap-2 text-xs text-slate-400 flex-wrap">
+                        {item.designCode && (
+                          <span className="font-mono text-[11px] font-black text-[#ccff00] bg-[#ccff00]/15 px-2 py-0.5 rounded border border-[#ccff00]/40">
+                            ID: {item.designCode}
+                            {item.designName ? ` (${item.designName})` : ''}
+                          </span>
+                        )}
                         {item.partNumber && (
-                          <span className="font-mono text-[11px] text-brand-neon bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                          <span className="font-mono text-[11px] text-slate-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                             #{item.partNumber}
                           </span>
                         )}

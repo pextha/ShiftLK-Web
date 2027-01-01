@@ -1,9 +1,20 @@
 import { z } from 'zod';
 
-export const createReservationSchema = z.object({
+const reservationItemSchema = z.object({
   productId: z.string().min(1, 'Product ID is required').max(100),
+  variantId: z.string().max(100).optional(),
   qty: z.coerce.number().int().min(1, 'Quantity must be at least 1').max(99),
 });
+
+export const createReservationSchema = z.union([
+  reservationItemSchema,
+  z.object({
+    items: z
+      .array(reservationItemSchema)
+      .min(1, 'At least one item is required for reservation')
+      .max(50, 'Cannot reserve more than 50 distinct designs at once'),
+  }),
+]);
 
 export const createOrderSchema = z.object({
   customerName: z.string().min(2, 'Name must be at least 2 characters').max(100),
@@ -20,6 +31,7 @@ export const createOrderSchema = z.object({
     .array(
       z.object({
         productId: z.string().min(1, 'Product ID is required').max(100),
+        variantId: z.string().max(100).optional(),
         qty: z.coerce.number().int().min(1, 'Quantity must be at least 1'),
       })
     )

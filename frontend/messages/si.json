@@ -226,7 +226,17 @@
     "notSureFitTitle": "ඔබේ බයික් එකට ගැළපෙනවාදැයි සැකද?",
     "notSureFitDesc": "ඔබේ බයික් මොඩලය, නිෂ්පාදිත වර්ෂය හෝ පරණ කොටසේ ඡායාරූපයක් වට්ස්ඇප් කරන්න. අපගේ කාර්මික ශිල්පීන් නිවැරදි OEM කොටස පරීක්ෂා කර දෙනු ඇත.",
     "slSpeedPostBadge": "SL Speed Post (250g ට අඩු)",
-    "deliveryOptionLabel": "{district} ({province}) — ප්‍රවාහන ගාස්තුව {fee}"
+    "deliveryOptionLabel": "{district} ({province}) — ප්‍රවාහන ගාස්තුව {fee}",
+    "designsAvailableBadge": "මෝස්තර {count}",
+    "selectDesignsTitle": "අවශ්‍ය මෝස්තර (Designs) සහ ප්‍රමාණය තෝරන්න",
+    "selectDesignsHint": "පහත මෝස්තර වලින් ඔබට අවශ්‍ය එකක් හෝ කිහිපයක් තෝරා එක් එක් මෝස්තරයෙන් අවශ්‍ය කැබලි ගණන සකසන්න — එකම ප්‍රවාහන ගාස්තුවකින් සියල්ල එකට මිලදී ගන්න!",
+    "designIdLabel": "අංකය",
+    "designStockLeft": "{qty} ක් ඇත",
+    "designSoldOut": "අවසන්",
+    "selectedDesignsSummary": "මෝස්තර {designs} • මුළු කැබලි {pieces}",
+    "clearSelection": "සියල්ල ඉවත් කරන්න",
+    "selectDesignPrompt": "මිලදී ගැනීමට ඉහතින් අවම වශයෙන් එක් මෝස්තරයක්වත් තෝරන්න",
+    "tapToPreview": "බලන්න"
   },
   "orderModal": {
     "title": "සෘජු මිලදී ගැනීම සහ බැංකු රිසිට්පත් ඇතුළත් කිරීම",
@@ -308,6 +318,8 @@
     "extraWeightFormula": "1kg ({baseFee}) + {extraKg}kg (කිලෝවකට {rate})",
     "reserveError": "මෙම භාණ්ඩය තාවකාලිකව වෙන් කිරීමට නොහැකි විය.",
     "extendError": "වේලාව දීර්ඝ කිරීමට නොහැකි විය.",
+    "selectedDesignsTitle": "තෝරාගත් මෝස්තර",
+    "designCodePrefix": "මෝස්තර අංකය",
     "uploadError": "බැංකු රිසිට්පත Upload කිරීමට නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.",
     "submitError": "ඇණවුම සම්පූර්ණ කිරීමේදී දෝෂයක් ඇතිවිය. නැවත උත්සාහ කරන්න."
   },

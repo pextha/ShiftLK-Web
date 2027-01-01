@@ -20,6 +20,16 @@ export function csvCell(v: unknown): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+export interface PublicProductVariantDto {
+  id: string;
+  design_code: string;
+  name: string | null;
+  image_url: string | null;
+  stock_qty: number;
+  selling_price: number;
+  display_order: number;
+}
+
 export interface PublicProductDto {
   id: string;
   slug: string;
@@ -41,6 +51,7 @@ export interface PublicProductDto {
   weight_kg: number;
   is_active: boolean;
   images: string[];
+  variants: PublicProductVariantDto[];
   name: string;
   description: string;
   compatibility: Array<{
@@ -111,6 +122,31 @@ export function toPublicProductDto(product: any, locale: string = 'en'): PublicP
       }))
     : [];
 
+  const baseSellingPrice = Number(product.sellingPrice);
+  const variants: PublicProductVariantDto[] = Array.isArray(product.variants)
+    ? [...product.variants]
+        .filter((v: any) => v.isActive !== false)
+        .sort((a: any, b: any) => (a.displayOrder || 0) - (b.displayOrder || 0))
+        .map((v: any) => ({
+          id: v.id,
+          design_code: v.designCode,
+          name: v.name || null,
+          image_url: v.imageUrl ? normalizeStoredImageUrl(v.imageUrl) : null,
+          stock_qty: v.stockQty,
+          selling_price:
+            v.priceOverride !== null && v.priceOverride !== undefined
+              ? Number(v.priceOverride)
+              : baseSellingPrice,
+          display_order: v.displayOrder || 0,
+        }))
+    : [];
+
+  // If product has no primary gallery images yet, fall back to variant images for display
+  const finalImages =
+    images.length > 0
+      ? images
+      : variants.map((v) => v.image_url).filter((url): url is string => Boolean(url));
+
   const catSlug = product.category ? product.category.slug : '';
 
   // NOTICE: cost_price and internal fields are completely excluded!
@@ -129,12 +165,13 @@ export function toPublicProductDto(product: any, locale: string = 'en'): PublicP
       name: catName,
     },
     condition: product.condition ? product.condition.toLowerCase() : 'new',
-    selling_price: Number(product.sellingPrice),
+    selling_price: baseSellingPrice,
     stock_qty: product.stockQty,
     low_stock_threshold: product.lowStockThreshold ?? 5,
     weight_kg: Number(product.weightKg),
     is_active: product.isActive,
-    images,
+    images: finalImages,
+    variants,
     name: displayName,
     description: displayDesc,
     compatibility,
@@ -166,6 +203,12 @@ export function toPublicOrderDto(order: any) {
     items: Array.isArray(order.items)
       ? order.items.map((item: any) => ({
           productId: item.productId,
+          variantId: item.variantId || null,
+          designCode: item.designCode || item.variant?.designCode || null,
+          designName: item.designName || item.variant?.name || null,
+          designImageUrl: item.variant?.imageUrl
+            ? normalizeStoredImageUrl(item.variant.imageUrl)
+            : null,
           qty: item.qty,
           unitPrice: Number(item.unitPrice),
           productName: item.product?.translations?.[0]?.name || item.product?.slug || '',

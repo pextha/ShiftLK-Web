@@ -100,6 +100,16 @@ export interface Expense {
   created_by?: string;
 }
 
+export interface ProductVariant {
+  id: string;
+  design_code: string;
+  name?: string | null;
+  image_url?: string | null;
+  stock_qty: number;
+  selling_price: number;
+  display_order: number;
+}
+
 // Localized product view for customer-side consumption
 export interface LocalizedProduct {
   id: string;
@@ -116,6 +126,7 @@ export interface LocalizedProduct {
   weight_kg: number;
   is_active: boolean;
   images: string[];
+  variants?: ProductVariant[];
   name: string;
   description: string;
   compatibility: VehicleCompatibility[];

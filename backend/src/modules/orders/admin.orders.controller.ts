@@ -52,6 +52,14 @@ export async function getAdminOrders(req: Request, res: Response, next: NextFunc
                   translations: { where: { language: 'en' }, select: { name: true } },
                 },
               },
+              variant: {
+                select: {
+                  id: true,
+                  designCode: true,
+                  name: true,
+                  imageUrl: true,
+                },
+              },
             },
           },
         },
@@ -84,6 +92,10 @@ export async function getAdminOrders(req: Request, res: Response, next: NextFunc
       items: o.items.map((i) => ({
         id: i.id,
         productId: i.productId,
+        variantId: i.variantId || null,
+        designCode: i.designCode || i.variant?.designCode || null,
+        designName: i.designName || i.variant?.name || null,
+        designImageUrl: i.variant?.imageUrl ? normalizeStoredImageUrl(i.variant.imageUrl) : null,
         productName: i.product?.translations[0]?.name || i.product?.slug || 'Unknown Product',
         partNumber: i.product?.partNumber || '',
         qty: i.qty,
@@ -123,6 +135,7 @@ export async function getAdminOrderById(req: Request, res: Response, next: NextF
                   translations: true,
                 },
               },
+              variant: true,
             },
           },
         },
@@ -144,6 +157,15 @@ export async function getAdminOrderById(req: Request, res: Response, next: NextF
         items: order.items.map((i) => ({
           id: i.id,
           productId: i.productId,
+          variantId: i.variantId || null,
+          designCode: i.designCode || i.variant?.designCode || null,
+          designName: i.designName || i.variant?.name || null,
+          designImageUrl: i.variant?.imageUrl ? normalizeStoredImageUrl(i.variant.imageUrl) : null,
+          productName:
+            i.product.translations?.find((t) => t.language === 'en')?.name ||
+            i.product.translations?.[0]?.name ||
+            i.product.slug,
+          partNumber: i.product.partNumber,
           qty: i.qty,
           unitPrice: Number(i.unitPrice),
           unitCost: hideProfit ? 0 : Number(i.unitCost),
@@ -208,6 +230,28 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
               );
             }
 
+            if (item.variantId) {
+              const [lockedVar] = (await tx.$queryRawUnsafe(
+                'SELECT id, stock_qty FROM product_variants WHERE id = ? FOR UPDATE',
+                item.variantId
+              )) as Array<{ id: string; stock_qty: number }>;
+
+              if (lockedVar) {
+                if (lockedVar.stock_qty < item.qty) {
+                  throw new AppError(
+                    'INSUFFICIENT_STOCK_ON_CONFIRM',
+                    `Cannot confirm order ${order.orderCode}: insufficient stock for design ${item.designCode || item.variantId}. Available: ${lockedVar.stock_qty}, Required: ${item.qty}`,
+                    400
+                  );
+                }
+                await tx.$executeRawUnsafe(
+                  'UPDATE product_variants SET stock_qty = stock_qty - ?, updated_at = NOW() WHERE id = ?',
+                  item.qty,
+                  item.variantId
+                );
+              }
+            }
+
             // Decrement stock
             await tx.$executeRawUnsafe(
               'UPDATE products SET stock_qty = stock_qty - ?, updated_at = NOW() WHERE id = ?',
@@ -220,7 +264,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
                 productId: item.productId,
                 changeQty: -item.qty,
                 reason: 'ORDER_CONFIRMED',
-                note: `Order ${order.orderCode} confirmed`,
+                note: `Order ${order.orderCode}${item.designCode ? ` [Design: ${item.designCode}]` : ''} confirmed`,
                 userId: req.user?.id,
               },
             });
@@ -233,6 +277,14 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
       const stockAllocatedStatuses = ['CONFIRMED', 'SHIPPED', 'DELIVERED'];
       if ((order.stockAllocated || stockAllocatedStatuses.includes(currentStatus)) && targetStatus === 'CANCELLED') {
         for (const item of order.items) {
+          if (item.variantId) {
+            await tx.$executeRawUnsafe(
+              'UPDATE product_variants SET stock_qty = stock_qty + ?, updated_at = NOW() WHERE id = ?',
+              item.qty,
+              item.variantId
+            );
+          }
+
           await tx.$executeRawUnsafe(
             'UPDATE products SET stock_qty = stock_qty + ?, updated_at = NOW() WHERE id = ?',
             item.qty,
@@ -244,7 +296,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
               productId: item.productId,
               changeQty: item.qty,
               reason: 'ORDER_CANCELLED',
-              note: `Order ${order.orderCode} cancelled, stock restored`,
+              note: `Order ${order.orderCode}${item.designCode ? ` [Design: ${item.designCode}]` : ''} cancelled, stock restored`,
               userId: req.user?.id,
             },
           });

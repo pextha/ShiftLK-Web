@@ -3,6 +3,26 @@ import { z } from 'zod';
 const generateFallbackPartNumber = () =>
   `SLK-PRT-${Math.floor(1000 + Math.random() * 9000)}`;
 
+const productVariantInputSchema = z.object({
+  id: z.string().max(100).optional(),
+  designCode: z.string().trim().min(1, 'Design ID is required').max(60),
+  name: z.preprocess(
+    (val) => (val === '' || val === undefined ? null : val),
+    z.string().trim().max(191).nullable().optional()
+  ),
+  imageUrl: z.preprocess(
+    (val) => (val === '' || val === undefined ? null : val),
+    z.string().trim().max(1000).nullable().optional()
+  ),
+  stockQty: z.coerce.number().int().min(0, 'Design stock cannot be negative').default(0),
+  priceOverride: z.preprocess(
+    (val) => (val === '' || val === undefined || val === null ? null : val),
+    z.coerce.number().positive('Design price must be positive').nullable().optional()
+  ),
+  displayOrder: z.coerce.number().int().default(0),
+  isActive: z.boolean().default(true),
+});
+
 export const createProductSchema = z.object({
   slug: z.string().min(2).max(191),
   partNumber: z
@@ -54,6 +74,7 @@ export const createProductSchema = z.object({
       })
     )
     .optional(),
+  variants: z.array(productVariantInputSchema).max(200).optional(),
 });
 
 export const updateProductSchema = z.object({
@@ -109,6 +130,7 @@ export const updateProductSchema = z.object({
       })
     )
     .optional(),
+  variants: z.array(productVariantInputSchema).max(200).optional(),
 });
 
 export const stockAdjustmentSchema = z.object({

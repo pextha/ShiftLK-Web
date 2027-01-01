@@ -31,16 +31,33 @@ import {
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/common/WhatsAppIcon';
 
+export interface SelectedDesignOrderItem {
+  variantId: string;
+  designCode: string;
+  designName?: string | null;
+  imageUrl?: string | null;
+  qty: number;
+  unitPrice: number;
+}
+
 interface WhatsAppOrderModalProps {
   product: LocalizedProduct;
   quantity: number;
+  selectedDesigns?: SelectedDesignOrderItem[];
   selectedDistrict: string;
   deliveryZones: DeliveryZone[];
   isOpen: boolean;
   onClose: () => void;
   onDistrictChange?: (district: string) => void;
-  onStockReserved?: (remainingStock: number) => void;
-  onStockReleased?: (restoredQty: number, currentStock?: number) => void;
+  onStockReserved?: (
+    remainingStock: number,
+    variantRemainingStocks?: Record<string, number>
+  ) => void;
+  onStockReleased?: (
+    restoredQty: number,
+    currentStock?: number,
+    variantStocks?: Record<string, number>
+  ) => void;
   onOrderCompleted?: () => void;
 }
 
@@ -57,6 +74,7 @@ const BANK_DETAILS = {
 export default function WhatsAppOrderModal({
   product,
   quantity,
+  selectedDesigns,
   selectedDistrict,
   deliveryZones,
   isOpen,
@@ -66,6 +84,10 @@ export default function WhatsAppOrderModal({
   onStockReleased,
   onOrderCompleted,
 }: WhatsAppOrderModalProps) {
+  const hasSelectedDesigns = Boolean(selectedDesigns && selectedDesigns.length > 0);
+  const totalUnits = hasSelectedDesigns
+    ? selectedDesigns!.reduce((sum, d) => sum + d.qty, 0)
+    : quantity;
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const t = useTranslations('orderModal');
@@ -140,16 +162,17 @@ export default function WhatsAppOrderModal({
         });
         const json = await res.json().catch(() => null);
         const currentStock = json?.data?.currentStock;
+        const variantStocks = json?.data?.variantStocks;
         if (onStockReleased) {
-          onStockReleased(quantity, currentStock);
+          onStockReleased(totalUnits, currentStock, variantStocks);
         }
       } catch {
         if (onStockReleased) {
-          onStockReleased(quantity);
+          onStockReleased(totalUnits);
         }
       }
     },
-    [onStockReleased, quantity]
+    [onStockReleased, totalUnits]
   );
 
   // Create 10-minute stock reservation when the modal opens
@@ -167,13 +190,23 @@ export default function WhatsAppOrderModal({
     async function reserveStockNow() {
       setIsReserving(true);
       try {
+        const reservePayload = hasSelectedDesigns
+          ? {
+              items: selectedDesigns!.map((d) => ({
+                productId: product.id,
+                variantId: d.variantId,
+                qty: d.qty,
+              })),
+            }
+          : {
+              productId: product.id,
+              qty: quantity,
+            };
+
         const res = await fetch(`${API_BASE}/orders/reservations`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            productId: product.id,
-            qty: quantity,
-          }),
+          body: JSON.stringify(reservePayload),
         });
         const json = await res.json().catch(() => null);
         if (cancelled) return;
@@ -193,7 +226,7 @@ export default function WhatsAppOrderModal({
         setSecondsLeft(Math.max(1, Math.floor((targetExpiry - Date.now()) / 1000)));
 
         if (onStockReserved && typeof data.remainingStock === 'number') {
-          onStockReserved(data.remainingStock);
+          onStockReserved(data.remainingStock, data.variantRemainingStocks);
         }
       } catch (err) {
         if (!cancelled) {
@@ -211,7 +244,7 @@ export default function WhatsAppOrderModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, product.id, quantity]);
+  }, [isOpen, product.id, quantity, hasSelectedDesigns]);
 
   // Live 1-second Countdown Timer + 60s Extension Popup + 00:00 Auto-Release & Refresh
   useEffect(() => {
@@ -331,7 +364,7 @@ export default function WhatsAppOrderModal({
     deliveryZones[0];
 
   const unitWeightKg = Number(product.weight_kg || 1);
-  const totalWeightKg = Number((unitWeightKg * quantity).toFixed(3));
+  const totalWeightKg = Number((unitWeightKg * totalUnits).toFixed(3));
 
   const deliveryDetails = getDeliveryFeeDetails(
     currentZone,
@@ -339,7 +372,9 @@ export default function WhatsAppOrderModal({
     product.category_slug
   );
   const deliveryCost = deliveryDetails.fee;
-  const subtotal = product.selling_price * quantity;
+  const subtotal = hasSelectedDesigns
+    ? selectedDesigns!.reduce((sum, d) => sum + d.unitPrice * d.qty, 0)
+    : product.selling_price * quantity;
   const total = subtotal + deliveryCost;
 
   const handlePhoneBlur = () => {
@@ -592,12 +627,18 @@ export default function WhatsAppOrderModal({
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          items: [
-            {
-              productId: product.id,
-              qty: quantity,
-            },
-          ],
+          items: hasSelectedDesigns
+            ? selectedDesigns!.map((d) => ({
+                productId: product.id,
+                variantId: d.variantId,
+                qty: d.qty,
+              }))
+            : [
+                {
+                  productId: product.id,
+                  qty: quantity,
+                },
+              ],
           customerName: customerName.trim(),
           phone: phoneRes.cleanNumber,
           ...(cleanSecondaryPhone ? { secondaryPhone: cleanSecondaryPhone } : {}),
@@ -707,7 +748,7 @@ export default function WhatsAppOrderModal({
                 <span>
                   {isReserving
                     ? t('reservingStock')
-                    : t('stockReservedLabel', { qty: quantity })}
+                    : t('stockReservedLabel', { qty: totalUnits })}
                 </span>
               </div>
 
@@ -812,9 +853,29 @@ export default function WhatsAppOrderModal({
                     {product.name}
                   </span>
                 </div>
+                {hasSelectedDesigns && (
+                  <div className="pt-1.5 border-t border-slate-800/80 space-y-1.5">
+                    <div className="text-[11px] font-bold text-slate-400">
+                      {t('selectedDesignsTitle')}:
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedDesigns!.map((d) => (
+                        <span
+                          key={d.variantId}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-[#ccff00]/40 text-[11px]"
+                        >
+                          <span className="font-mono font-black text-[#ccff00]">
+                            {d.designCode}
+                          </span>
+                          <span className="text-slate-200">× {d.qty}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-slate-400">{t('qtyLabel')}</span>
-                  <span className="font-semibold text-white">{quantity}</span>
+                  <span className="font-semibold text-white">{totalUnits}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">{t('transferRemarkLabel')}</span>
@@ -872,18 +933,56 @@ export default function WhatsAppOrderModal({
               {/* 1. Order Total Breakdown Card */}
               <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2 text-xs">
                 <div className="font-bold text-white line-clamp-1">{product.name}</div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span>
-                    {t('partLabel')}{' '}
-                    <span className="font-mono text-[#ccff00] font-semibold">
-                      #{product.part_number}
-                    </span>{' '}
-                    • {t('qty')}: {quantity}
-                  </span>
-                  <span className="text-slate-200 font-semibold font-mono">
-                    {formatLKR(subtotal, locale)}
-                  </span>
-                </div>
+                {hasSelectedDesigns ? (
+                  <div className="space-y-1.5 pt-1">
+                    {selectedDesigns!.map((d) => (
+                      <div
+                        key={d.variantId}
+                        className="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-2.5 py-1.5"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {d.imageUrl && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={resolveProductImageUrl(d.imageUrl)}
+                              alt={d.designCode}
+                              className="w-8 h-8 rounded-lg object-cover border border-slate-700 shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <span className="inline-block px-1.5 py-0.2 rounded bg-[#ccff00]/15 border border-[#ccff00]/40 font-mono font-black text-[10.5px] text-[#ccff00]">
+                              {t('designCodePrefix')}: {d.designCode}
+                            </span>
+                            {d.designName && (
+                              <span className="text-[11px] text-slate-300 ml-1.5 truncate">
+                                {d.designName}
+                              </span>
+                            )}
+                            <div className="text-[10.5px] text-slate-400 mt-0.5">
+                              {d.qty} × {formatLKR(d.unitPrice, locale)}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-slate-200 font-semibold font-mono shrink-0">
+                          {formatLKR(d.unitPrice * d.qty, locale)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between text-slate-400">
+                    <span>
+                      {t('partLabel')}{' '}
+                      <span className="font-mono text-[#ccff00] font-semibold">
+                        #{product.part_number}
+                      </span>{' '}
+                      • {t('qty')}: {quantity}
+                    </span>
+                    <span className="text-slate-200 font-semibold font-mono">
+                      {formatLKR(subtotal, locale)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-slate-400 border-t border-slate-800/80 pt-1.5">
                   <span className="flex items-center gap-1.5">
                     <Truck className="w-3.5 h-3.5 text-[#ccff00]" />

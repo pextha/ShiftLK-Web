@@ -5,8 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { AppLocale } from '@/lib/db/schema.types';
 import { getProductBySlug, getPaginatedProducts } from '@/services/productService';
 import { getDeliveryZones } from '@/services/deliveryService';
-import ProductGallery from '@/components/products/ProductGallery';
-import LiveOrderSummary from '@/components/products/LiveOrderSummary';
+import ProductDetailInteractive from '@/components/products/ProductDetailInteractive';
 import ProductCard from '@/components/products/ProductCard';
 import {
   ChevronRight,
@@ -124,21 +123,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         </h1>
       </div>
 
-      {/* Main Product Showcase Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
-        {/* Left Column: Image Gallery + Specs (7 cols on lg) */}
-        <div className="lg:col-span-7 space-y-6">
-          <ProductGallery images={product.images} productName={product.name} />
-
-          {/* Mobile Order Summary (shown immediately below the image on mobile so social media visitors don't have to scroll past long descriptions to buy!) */}
-          <div className="lg:hidden">
-            <LiveOrderSummary
-              product={product}
-              deliveryZones={deliveryZones}
-            />
-          </div>
-
-          {/* Product Specifications & Full Description */}
+      {/* Main Product Showcase Grid (Synced Gallery + Multi-Design Selector) */}
+      <ProductDetailInteractive
+        product={product}
+        deliveryZones={deliveryZones}
+        specsSection={
           <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
             <div>
               <h2 className="text-lg font-bold text-white mb-3 flex items-center gap-2">
@@ -228,35 +217,29 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </div>
             )}
           </div>
-        </div>
-
-        {/* Right Column: Order Calculation & WhatsApp Gateway (5 cols on lg) */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Header Info (Desktop) */}
+        }
+        desktopHeader={
           <div className="hidden lg:block space-y-2.5">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-xs text-brand-neon bg-brand-neon/10 border border-brand-neon/30 px-2.5 py-1 rounded-lg">
                 {product.brand}
               </span>
               <span className="font-mono text-xs text-slate-400 bg-slate-800 px-2.5 py-1 rounded-lg">
                 OEM: {product.part_number}
               </span>
+              {product.variants && product.variants.length > 0 && (
+                <span className="text-xs font-bold text-[#ccff00] bg-[#ccff00]/10 border border-[#ccff00]/30 px-2.5 py-1 rounded-lg">
+                  {tProd('designsAvailableBadge', { count: product.variants.length })}
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
               {product.name}
             </h1>
           </div>
-
-          {/* Live Order Summary & District Calculation Card (Desktop) */}
-          <div className="hidden lg:block">
-            <LiveOrderSummary
-              product={product}
-              deliveryZones={deliveryZones}
-            />
-          </div>
-
-          {/* Direct WhatsApp Fitment Inquiries Box */}
+        }
+        whatsappInquiryBox={
           <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-5 space-y-3">
             <div className="flex items-start gap-3">
               <div className="p-2.5 rounded-xl bg-brand-neon/10 text-brand-neon border border-brand-neon/20 shrink-0">
@@ -284,8 +267,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               <span>{tProd('consultSpecialist')}</span>
             </a>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Related Spare Parts Section */}
       {relatedProducts.length > 0 && (
