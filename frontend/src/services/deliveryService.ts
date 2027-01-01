@@ -84,11 +84,15 @@ export interface DeliveryFeeDetails {
 export function getDeliveryFeeDetails(
   zone: DeliveryZone | null,
   totalWeightKg: number = 1.0,
-  categorySlug?: string
+  categorySlug?: string,
+  options?: {
+    enableDistrictCourierForStickers?: boolean;
+  }
 ): DeliveryFeeDetails {
   // SL Post Courier (Speed Post) weight-based rate table for Body Stickers (up to 40 kg)
+  // Unless admin explicitly enables district courier mode for stickers
   const isSticker = categorySlug === 'body-stickers';
-  if (isSticker) {
+  if (isSticker && !options?.enableDistrictCourierForStickers) {
     const slPostTier = getSlPostStickerTier(totalWeightKg);
     if (slPostTier) {
       return {
@@ -124,7 +128,10 @@ export function calculateDeliveryFee(
   totalWeightKg: number = 1.0,
   options?: {
     categorySlug?: string;
+    enableDistrictCourierForStickers?: boolean;
   }
 ): number {
-  return getDeliveryFeeDetails(zone, totalWeightKg, options?.categorySlug).fee;
+  return getDeliveryFeeDetails(zone, totalWeightKg, options?.categorySlug, {
+    enableDistrictCourierForStickers: options?.enableDistrictCourierForStickers,
+  }).fee;
 }

@@ -8,6 +8,7 @@ import LiveOrderSummary from './LiveOrderSummary';
 interface ProductDetailInteractiveProps {
   product: LocalizedProduct;
   deliveryZones: DeliveryZone[];
+  enableDistrictCourierForStickers?: boolean;
   specsSection: ReactNode;
   desktopHeader: ReactNode;
   whatsappInquiryBox: ReactNode;
@@ -16,6 +17,7 @@ interface ProductDetailInteractiveProps {
 export default function ProductDetailInteractive({
   product,
   deliveryZones,
+  enableDistrictCourierForStickers = false,
   specsSection,
   desktopHeader,
   whatsappInquiryBox,
@@ -44,6 +46,7 @@ export default function ProductDetailInteractive({
           <LiveOrderSummary
             product={product}
             deliveryZones={deliveryZones}
+            enableDistrictCourierForStickers={enableDistrictCourierForStickers}
             onPreviewDesign={handlePreviewDesign}
           />
         </div>
@@ -61,6 +64,7 @@ export default function ProductDetailInteractive({
           <LiveOrderSummary
             product={product}
             deliveryZones={deliveryZones}
+            enableDistrictCourierForStickers={enableDistrictCourierForStickers}
             onPreviewDesign={handlePreviewDesign}
           />
         </div>

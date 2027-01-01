@@ -46,6 +46,7 @@ interface WhatsAppOrderModalProps {
   selectedDesigns?: SelectedDesignOrderItem[];
   selectedDistrict: string;
   deliveryZones: DeliveryZone[];
+  enableDistrictCourierForStickers?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onDistrictChange?: (district: string) => void;
@@ -77,6 +78,7 @@ export default function WhatsAppOrderModal({
   selectedDesigns,
   selectedDistrict,
   deliveryZones,
+  enableDistrictCourierForStickers = false,
   isOpen,
   onClose,
   onDistrictChange,
@@ -369,7 +371,8 @@ export default function WhatsAppOrderModal({
   const deliveryDetails = getDeliveryFeeDetails(
     currentZone,
     totalWeightKg,
-    product.category_slug
+    product.category_slug,
+    { enableDistrictCourierForStickers }
   );
   const deliveryCost = deliveryDetails.fee;
   const subtotal = hasSelectedDesigns
@@ -1178,11 +1181,13 @@ export default function WhatsAppOrderModal({
                 >
                   {deliveryZones.map((z) => (
                     <option key={z.id} value={z.district}>
-                      {tProd('deliveryOptionLabel', {
-                        district: localizeDistrict(z.district, locale),
-                        province: localizeProvince(z.province, locale),
-                        fee: formatLKR(z.base_fee, locale),
-                      })}
+                      {deliveryDetails.isStickerSpeedPost
+                        ? `${localizeDistrict(z.district, locale)} (${localizeProvince(z.province, locale)})`
+                        : tProd('deliveryOptionLabel', {
+                            district: localizeDistrict(z.district, locale),
+                            province: localizeProvince(z.province, locale),
+                            fee: formatLKR(z.base_fee, locale),
+                          })}
                     </option>
                   ))}
                 </select>

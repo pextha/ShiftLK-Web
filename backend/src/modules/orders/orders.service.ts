@@ -530,8 +530,18 @@ export class OrdersService {
       });
     }
 
-    // 5. Compute server-side shipping fee
-    const deliveryCost = deliveryService.calculateShipping(zone, totalWeightKg, allItemsAreStickers);
+    // 5. Compute server-side shipping fee (respecting admin sticker courier setting)
+    const sysSetting = await prisma.systemSetting.findUnique({
+      where: { id: 'default' },
+    });
+    const useStickerSpeedPost =
+      allItemsAreStickers && !Boolean(sysSetting?.enableDistrictCourierForStickers);
+
+    const deliveryCost = deliveryService.calculateShipping(
+      zone,
+      totalWeightKg,
+      useStickerSpeedPost
+    );
     const grandTotal = subtotal + deliveryCost;
     const normalizedSlipUrl = normalizeStoredImageUrl(input.paymentSlipUrl);
     const transferRemark = (input.transferRemark || input.customerName).trim();
@@ -736,10 +746,6 @@ export class OrdersService {
     });
 
     // 7. Generate localized WhatsApp message using dynamic SystemSetting WhatsApp number if configured
-    const sysSetting = await prisma.systemSetting.findUnique({
-      where: { id: 'default' },
-    });
-
     const firstItem = validatedItems[0];
     const hasAnyDesign = validatedItems.some((item) => Boolean(item.designCode));
     const itemsSummary =
@@ -774,7 +780,7 @@ export class OrdersService {
       itemsSummary,
       district: input.district,
       deliveryCost,
-      isSpeedPost: allItemsAreStickers && totalWeightKg <= 40,
+      isSpeedPost: useStickerSpeedPost && totalWeightKg <= 40,
       total: grandTotal,
       customerName: input.customerName,
       phone: localSecondaryPhone

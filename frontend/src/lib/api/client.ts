@@ -297,7 +297,11 @@ export class ApiClient {
     );
   }
 
-  async getPublicSettings(): Promise<{ whatsappNumber: string; defaultLowStockAlert: number }> {
+  async getPublicSettings(): Promise<{
+    whatsappNumber: string;
+    defaultLowStockAlert: number;
+    enableDistrictCourierForStickers?: boolean;
+  }> {
     return this.request('/settings/public', { method: 'GET' });
   }
 }

@@ -29,6 +29,7 @@ const updateSystemSettingsSchema = z.object({
     })
     .optional(),
   hideProfitFromStaff: z.boolean().optional(),
+  enableDistrictCourierForStickers: z.boolean().optional(),
   bankName: z.string().trim().min(1).max(150).optional(),
   bankAccountName: z.string().trim().min(1).max(191).optional(),
   bankAccountNumber: z.string().trim().min(1).max(100).optional(),

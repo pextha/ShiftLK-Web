@@ -17,6 +17,7 @@ export class SettingsService {
       bankAccountName: setting?.bankAccountName || 'K P T Premawansha',
       bankAccountNumber: setting?.bankAccountNumber || '89771480',
       bankBranch: setting?.bankBranch || 'Kesbawa',
+      enableDistrictCourierForStickers: Boolean(setting?.enableDistrictCourierForStickers),
     };
   }
 
@@ -57,6 +58,7 @@ export class SettingsService {
     defaultLowStockAlert?: number;
     whatsappNumber?: string;
     hideProfitFromStaff?: boolean;
+    enableDistrictCourierForStickers?: boolean;
     bankName?: string;
     bankAccountName?: string;
     bankAccountNumber?: string;
@@ -75,6 +77,7 @@ export class SettingsService {
         defaultLowStockAlert: data.defaultLowStockAlert ?? 5,
         whatsappNumber: data.whatsappNumber ?? '+94771234567',
         hideProfitFromStaff: data.hideProfitFromStaff ?? false,
+        enableDistrictCourierForStickers: data.enableDistrictCourierForStickers ?? false,
         bankName: data.bankName ?? 'BOC (Bank of Ceylon)',
         bankAccountName: data.bankAccountName ?? 'K P T Premawansha',
         bankAccountNumber: data.bankAccountNumber ?? '89771480',
@@ -85,6 +88,9 @@ export class SettingsService {
         ...(data.defaultLowStockAlert !== undefined && { defaultLowStockAlert: data.defaultLowStockAlert }),
         ...(data.whatsappNumber !== undefined && { whatsappNumber: data.whatsappNumber }),
         ...(data.hideProfitFromStaff !== undefined && { hideProfitFromStaff: data.hideProfitFromStaff }),
+        ...(data.enableDistrictCourierForStickers !== undefined && {
+          enableDistrictCourierForStickers: data.enableDistrictCourierForStickers,
+        }),
         ...(data.bankName !== undefined && { bankName: data.bankName }),
         ...(data.bankAccountName !== undefined && { bankAccountName: data.bankAccountName }),
         ...(data.bankAccountNumber !== undefined && { bankAccountNumber: data.bankAccountNumber }),

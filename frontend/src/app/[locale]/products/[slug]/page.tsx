@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { AppLocale } from '@/lib/db/schema.types';
 import { getProductBySlug, getPaginatedProducts } from '@/services/productService';
 import { getDeliveryZones } from '@/services/deliveryService';
+import { apiClient } from '@/lib/api/client';
 import ProductDetailInteractive from '@/components/products/ProductDetailInteractive';
 import ProductCard from '@/components/products/ProductCard';
 import {
@@ -56,9 +57,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { locale, slug } = await params;
   const appLocale = locale as AppLocale;
 
-  const [product, deliveryZones, tProd, tFilters, tNav] = await Promise.all([
+  const [product, deliveryZones, publicSettings, tProd, tFilters, tNav] = await Promise.all([
     getProductBySlug(slug, appLocale),
     getDeliveryZones(),
+    apiClient.getPublicSettings().catch(() => ({
+      whatsappNumber: '+94770871018',
+      defaultLowStockAlert: 5,
+      enableDistrictCourierForStickers: false,
+    })),
     getTranslations({ locale, namespace: 'product' }),
     getTranslations({ locale, namespace: 'filters' }),
     getTranslations({ locale, namespace: 'nav' }),
@@ -67,6 +73,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   if (!product) {
     notFound();
   }
+
+  const enableDistrictCourierForStickers = Boolean(
+    publicSettings?.enableDistrictCourierForStickers
+  );
 
   // Fetch up to 4 related products from the same category
   const relatedResult = await getPaginatedProducts(appLocale, {
@@ -127,6 +137,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       <ProductDetailInteractive
         product={product}
         deliveryZones={deliveryZones}
+        enableDistrictCourierForStickers={enableDistrictCourierForStickers}
         specsSection={
           <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
             <div>

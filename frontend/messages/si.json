@@ -188,6 +188,7 @@
     "districtBaseFee": "{district} මූලික ගාස්තුව (පළමු 1 kg සඳහා):",
     "extraPackedWeight": "අමතර බර සඳහා (+{extraKg} kg × රු. {rate}/kg):",
     "totalWithDeliverySub": "භාණ්ඩයේ මිල + {district} වෙත ප්‍රවාහන ගාස්තුව",
+    "totalWithSpeedPostSub": "භාණ්ඩයේ මිල + දිවයින පුරා SL Post Courier ගාස්තුව",
     "howToOrderTitle": "ඇණවුම් කරන ආකාරය",
     "howToOrderStep1": "ඉහතින් අවශ්‍ය ප්‍රමාණය සහ ඔබගේ දිස්ත්‍රික්කය තෝරා ගෙවිය යුතු මුළු මුදල ({total}) පරීක්ෂා කරන්න.",
     "howToOrderStep2": "පහත \"දැන්ම මිලදී ගන්න\" බොත්තම ඔබන්න. එවිට මෙම භාණ්ඩය විනාඩි 10කට (10 Mins) ඔබ වෙනුවෙන් තාවකාලිකව වෙන් වේ.",

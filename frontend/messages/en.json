@@ -188,6 +188,7 @@
     "districtBaseFee": "{district} Base Fee (First 1 kg packed):",
     "extraPackedWeight": "Extra Packed Weight (+{extraKg} kg × Rs. {rate}/kg):",
     "totalWithDeliverySub": "Item + Doorstep Delivery to {district}",
+    "totalWithSpeedPostSub": "Item + Islandwide SL Post Courier",
     "howToOrderTitle": "How to Place Your Order",
     "howToOrderStep1": "Select your quantity and delivery district above to check your total amount to pay ({total}).",
     "howToOrderStep2": "Click \"Buy Now\" below. Your item will be temporarily reserved for you for 10 minutes (Stock Reserved).",

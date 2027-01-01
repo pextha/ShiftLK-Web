@@ -40,6 +40,7 @@ export default function SettingsPage() {
   const [defaultLowStock, setDefaultLowStock] = useState('5');
   const [whatsappNumber, setWhatsappNumber] = useState('94770871018');
   const [hideProfitFromStaff, setHideProfitFromStaff] = useState(false);
+  const [enableDistrictCourierForStickers, setEnableDistrictCourierForStickers] = useState(false);
 
   // Delivery Zones State
   const [districtSearch, setDistrictSearch] = useState('');
@@ -116,6 +117,9 @@ export default function SettingsPage() {
       setDefaultLowStock(String(settingsData.settings.defaultLowStockAlert ?? 5));
       setWhatsappNumber(settingsData.settings.whatsappNumber || '94770871018');
       setHideProfitFromStaff(Boolean(settingsData.settings.hideProfitFromStaff));
+      setEnableDistrictCourierForStickers(
+        Boolean(settingsData.settings.enableDistrictCourierForStickers)
+      );
     }
   }, [settingsData]);
 
@@ -209,6 +213,7 @@ export default function SettingsPage() {
       defaultLowStockAlert: Number(defaultLowStock) || 5,
       whatsappNumber: whatsappNumber.trim(),
       hideProfitFromStaff,
+      enableDistrictCourierForStickers,
     });
   };
 
@@ -370,7 +375,7 @@ export default function SettingsPage() {
               Included in customer invoice links and order notification buttons (no leading 0, with 94 prefix).
             </p>
 
-            <div className="pt-3 border-t border-slate-800">
+            <div className="pt-3 border-t border-slate-800 space-y-4">
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
@@ -384,6 +389,25 @@ export default function SettingsPage() {
                   </span>
                   <span className="text-[11px] text-slate-400 block mt-0.5">
                     When checked, users with STAFF role cannot view unit margins or gross profit in reports.
+                  </span>
+                </div>
+              </label>
+
+              <label className="flex items-start gap-3 cursor-pointer p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-brand-neon/40 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={enableDistrictCourierForStickers}
+                  onChange={(e) => setEnableDistrictCourierForStickers(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-950 text-brand-neon focus:ring-brand-neon w-4 h-4 mt-0.5"
+                />
+                <div>
+                  <span className="text-xs font-bold text-white block">
+                    Enable District Delivery Selector for Body Stickers
+                  </span>
+                  <span className="text-[11px] text-slate-400 block mt-0.5 leading-relaxed">
+                    <strong className="text-emerald-400">OFF (Default):</strong> Hides the district courier dropdown on sticker product pages and automatically charges the islandwide <strong className="text-slate-200">SL Post Courier (Speed Post 0–40kg)</strong> weight rate (Rs. 220 → Rs. 270 → Rs. 370 → ... → Rs. 3,120).
+                    <br />
+                    <strong className="text-brand-neon">ON:</strong> Shows the district delivery selector (Rs. 425+) for stickers just like regular spare parts.
                   </span>
                 </div>
               </label>
@@ -406,6 +430,45 @@ export default function SettingsPage() {
       {/* Tab 2: Delivery Fees (25 Districts) */}
       {activeTab === 'delivery' && (
         <div className="space-y-4">
+          {/* Quick Sticker Delivery Mode Banner */}
+          <Card className="p-4 border-emerald-500/30 bg-slate-900/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-xs font-bold text-white flex items-center gap-2">
+                <span>Body Stickers Delivery Mode:</span>
+                <Badge variant={enableDistrictCourierForStickers ? 'neon' : 'success'}>
+                  {enableDistrictCourierForStickers
+                    ? 'District Courier Enabled (Rs. 425+)'
+                    : 'SL Post Courier 0–40kg (District Selector Hidden)'}
+                </Badge>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                {enableDistrictCourierForStickers
+                  ? 'Stickers currently show the district dropdown and use standard district courier rates.'
+                  : 'Stickers hide the district dropdown on product pages and scale automatically using SL Post Courier (Rs. 220 – Rs. 3,120).'}
+              </p>
+            </div>
+            {isAdmin && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={updateSystemMutation.isPending}
+                onClick={() => {
+                  const nextVal = !enableDistrictCourierForStickers;
+                  setEnableDistrictCourierForStickers(nextVal);
+                  updateSystemMutation.mutate({
+                    enableDistrictCourierForStickers: nextVal,
+                  });
+                }}
+                className="shrink-0 text-xs font-bold"
+              >
+                {enableDistrictCourierForStickers
+                  ? 'Switch Stickers to SL Speed Post'
+                  : 'Enable District Selector for Stickers'}
+              </Button>
+            )}
+          </Card>
+
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="relative w-full sm:w-72">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />

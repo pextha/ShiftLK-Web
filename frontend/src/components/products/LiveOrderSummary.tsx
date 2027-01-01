@@ -38,12 +38,14 @@ import WhatsAppOrderModal, { SelectedDesignOrderItem } from './WhatsAppOrderModa
 interface LiveOrderSummaryProps {
   product: LocalizedProduct;
   deliveryZones: DeliveryZone[];
+  enableDistrictCourierForStickers?: boolean;
   onPreviewDesign?: (imageUrl: string | null, badge: string | null) => void;
 }
 
 export default function LiveOrderSummary({
   product,
   deliveryZones,
+  enableDistrictCourierForStickers = false,
   onPreviewDesign,
 }: LiveOrderSummaryProps) {
   const locale = useLocale() as AppLocale;
@@ -130,8 +132,11 @@ export default function LiveOrderSummary({
   const deliveryDetails = getDeliveryFeeDetails(
     currentZone,
     totalWeightKg,
-    product.category_slug
+    product.category_slug,
+    { enableDistrictCourierForStickers }
   );
+  const hideDistrictSelector =
+    product.category_slug === 'body-stickers' && !enableDistrictCourierForStickers;
   const deliveryFee = deliveryDetails.fee;
 
   const subtotal = hasVariants
@@ -454,42 +459,44 @@ export default function LiveOrderSummary({
         </div>
       )}
 
-      {/* Delivery District Selector */}
-      <div className="space-y-2">
-        <label className="flex items-center justify-between text-xs font-semibold text-slate-300">
-          <span className="flex items-center gap-1.5">
-            <Truck className="w-3.5 h-3.5 text-[#ccff00]" />
-            <span>{t('selectDistrict')}</span>
-          </span>
-          {currentZone && (
-            <span className="text-[#ccff00] font-normal text-[11px] flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              <span>{localizeEstimatedDays(currentZone.estimated_days, locale)}</span>
+      {/* Delivery District Selector (Hidden for Stickers unless enabled in Admin Settings) */}
+      {!hideDistrictSelector && (
+        <div className="space-y-2">
+          <label className="flex items-center justify-between text-xs font-semibold text-slate-300">
+            <span className="flex items-center gap-1.5">
+              <Truck className="w-3.5 h-3.5 text-[#ccff00]" />
+              <span>{t('selectDistrict')}</span>
             </span>
-          )}
-        </label>
+            {currentZone && (
+              <span className="text-[#ccff00] font-normal text-[11px] flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                <span>{localizeEstimatedDays(currentZone.estimated_days, locale)}</span>
+              </span>
+            )}
+          </label>
 
-        <div className="relative">
-          <select
-            value={selectedDistrict}
-            onChange={(e) => setSelectedDistrict(e.target.value)}
-            className="w-full bg-[#070a12] border border-[#1f293d] focus:border-[#ccff00] rounded-2xl px-4 py-3 text-sm text-white focus:outline-none cursor-pointer appearance-none font-medium"
-          >
-            {deliveryZones.map((z) => (
-              <option key={z.id} value={z.district}>
-                {t('deliveryOptionLabel', {
-                  district: localizeDistrict(z.district, locale),
-                  province: localizeProvince(z.province, locale),
-                  fee: formatLKR(z.base_fee, locale),
-                })}
-              </option>
-            ))}
-          </select>
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
-            ▼
+          <div className="relative">
+            <select
+              value={selectedDistrict}
+              onChange={(e) => setSelectedDistrict(e.target.value)}
+              className="w-full bg-[#070a12] border border-[#1f293d] focus:border-[#ccff00] rounded-2xl px-4 py-3 text-sm text-white focus:outline-none cursor-pointer appearance-none font-medium"
+            >
+              {deliveryZones.map((z) => (
+                <option key={z.id} value={z.district}>
+                  {t('deliveryOptionLabel', {
+                    district: localizeDistrict(z.district, locale),
+                    province: localizeProvince(z.province, locale),
+                    fee: formatLKR(z.base_fee, locale),
+                  })}
+                </option>
+              ))}
+            </select>
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
+              ▼
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Live Order Calculation Breakdown */}
       <div className="bg-[#070a12] border border-[#1a2336] rounded-2xl p-4 space-y-2.5 text-xs">
@@ -505,14 +512,28 @@ export default function LiveOrderSummary({
         <div className="flex justify-between text-slate-300">
           <span className="flex flex-wrap items-center gap-1.5">
             <span>
-              {t('deliveryCost')} ({localizeDistrict(selectedDistrict, locale)} •{' '}
-              {t('packedWeight')}:{' '}
-              <strong className="text-white">
-                {totalWeightKg < 1
-                  ? `${Math.round(totalWeightKg * 1000)}g`
-                  : `${totalWeightKg} ${t('kg')}`}
-              </strong>
-              )
+              {deliveryDetails.isStickerSpeedPost ? (
+                <>
+                  {t('deliveryCost')} ({t('packedWeight')}:{' '}
+                  <strong className="text-white">
+                    {totalWeightKg < 1
+                      ? `${Math.round(totalWeightKg * 1000)}g`
+                      : `${totalWeightKg} ${t('kg')}`}
+                  </strong>
+                  )
+                </>
+              ) : (
+                <>
+                  {t('deliveryCost')} ({localizeDistrict(selectedDistrict, locale)} •{' '}
+                  {t('packedWeight')}:{' '}
+                  <strong className="text-white">
+                    {totalWeightKg < 1
+                      ? `${Math.round(totalWeightKg * 1000)}g`
+                      : `${totalWeightKg} ${t('kg')}`}
+                  </strong>
+                  )
+                </>
+              )}
             </span>
             {deliveryDetails.isStickerSpeedPost && (
               <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/30 font-semibold">
@@ -553,7 +574,9 @@ export default function LiveOrderSummary({
               {t('total')}
             </span>
             <span className="text-[10px] text-slate-400">
-              {t('totalWithDeliverySub', { district: localizeDistrict(selectedDistrict, locale) })}
+              {deliveryDetails.isStickerSpeedPost
+                ? t('totalWithSpeedPostSub')
+                : t('totalWithDeliverySub', { district: localizeDistrict(selectedDistrict, locale) })}
             </span>
           </div>
           <span className="font-black text-2xl sm:text-3xl text-[#ccff00] tracking-tight neon-text-glow">
@@ -634,6 +657,7 @@ export default function LiveOrderSummary({
         selectedDesigns={hasVariants ? selectedDesigns : undefined}
         selectedDistrict={selectedDistrict}
         deliveryZones={deliveryZones}
+        enableDistrictCourierForStickers={enableDistrictCourierForStickers}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onDistrictChange={(newDistrict) => setSelectedDistrict(newDistrict)}

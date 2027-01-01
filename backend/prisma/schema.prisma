@@ -364,10 +364,11 @@ model SystemSetting {
   hideProfitFromStaff   Boolean  @default(false) @map("hide_profit_from_staff")
   bankName              String   @default("BOC (Bank of Ceylon)") @map("bank_name") @db.VarChar(150)
   bankAccountName       String   @default("K P T Premawansha") @map("bank_account_name") @db.VarChar(191)
-  bankAccountNumber     String   @default("89771480") @map("bank_account_number") @db.VarChar(100)
-  bankBranch            String   @default("Kesbawa") @map("bank_branch") @db.VarChar(150)
-  profitAllocationRules String?  @map("profit_allocation_rules") @db.Text
-  updatedAt             DateTime @updatedAt @map("updated_at")
+  bankAccountNumber                String   @default("89771480") @map("bank_account_number") @db.VarChar(100)
+  bankBranch                       String   @default("Kesbawa") @map("bank_branch") @db.VarChar(150)
+  profitAllocationRules            String?  @map("profit_allocation_rules") @db.Text
+  enableDistrictCourierForStickers Boolean  @default(false) @map("enable_district_courier_for_stickers")
+  updatedAt                        DateTime @updatedAt @map("updated_at")
 
   @@map("system_settings")
 }
