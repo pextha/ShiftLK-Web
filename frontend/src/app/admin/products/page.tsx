@@ -155,14 +155,17 @@ export default function ProductsPage() {
       apiClient(`/api/v1/admin/products/${id}`, {
         method: 'DELETE',
       }),
-    onSuccess: () => {
+    onSuccess: (_, deletedId) => {
+      setSelectedIds((prev) => prev.filter((item) => item !== deletedId));
       queryClient.invalidateQueries({ queryKey: ['admin-products'] });
       queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
-      success('Product deleted successfully');
+      queryClient.invalidateQueries({ queryKey: ['admin-low-stock'] });
+      success('Product permanently deleted');
       setProductToDelete(null);
     },
     onError: (err: any) => {
       toastError(err.message || 'Failed to delete product');
+      setProductToDelete(null);
     },
   });
 

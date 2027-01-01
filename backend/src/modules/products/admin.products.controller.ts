@@ -330,28 +330,44 @@ export async function deleteProduct(req: Request, res: Response, next: NextFunct
   try {
     const { id } = req.params;
 
-    const existing = await prisma.product.findUnique({ where: { id } });
+    const existing = await prisma.product.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: { orderItems: true },
+        },
+      },
+    });
     if (!existing) {
       throw new AppError('PRODUCT_NOT_FOUND', 'Product not found', 404);
     }
 
-    // Soft delete by setting isActive to false
-    const deactivated = await prisma.product.update({
+    if (existing._count.orderItems > 0) {
+      throw new AppError(
+        'PRODUCT_HAS_ORDERS',
+        `Cannot permanently delete "${existing.partNumber}" because it is linked to ${existing._count.orderItems} existing order(s). Use the Active toggle to hide it from the storefront instead.`,
+        409
+      );
+    }
+
+    await prisma.product.delete({
       where: { id },
-      data: { isActive: false },
     });
 
     await auditService.log({
       userId: req.user?.id,
-      action: 'PRODUCT_DEACTIVATED',
+      action: 'PRODUCT_DELETED',
       entityType: 'Product',
       entityId: id,
-      oldValues: { isActive: true },
-      newValues: { isActive: false },
+      oldValues: {
+        slug: existing.slug,
+        partNumber: existing.partNumber,
+        stockQty: existing.stockQty,
+      },
       ipAddress: req.ip,
     });
 
-    res.json({ data: { message: 'Product deactivated successfully', product: deactivated } });
+    res.json({ data: { message: 'Product permanently deleted', deletedId: id } });
   } catch (error) {
     next(error);
   }
