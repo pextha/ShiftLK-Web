@@ -393,7 +393,7 @@ export default function EditProductPage() {
     const translations = [
       { language: 'en', name: nameEn.trim(), description: descEn.trim() || nameEn.trim() },
       { language: 'si', name: finalNameSi, description: finalDescSi },
-      { language: 'ta', name: finalNameTa, description: finalNameTa },
+      { language: 'ta', name: finalNameTa, description: finalDescTa },
     ];
 
     const validImages = images

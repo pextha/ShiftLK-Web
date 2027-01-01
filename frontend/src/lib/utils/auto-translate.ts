@@ -4,6 +4,12 @@
  * with neural translation fallback for longer descriptions.
  */
 
+import { authorizedFetch } from '@/lib/api-client';
+
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1'
+).replace(/\/$/, '');
+
 interface PhraseEntry {
   pattern: RegExp;
   si: string;
@@ -177,23 +183,27 @@ export async function translateSparePartSmart(
   // For product titles or short spare part names where our glossary matched terms,
   // check if any glossary terms were applied or if we should enhance with API translation.
   try {
-    const res = await fetch('/api/translate', {
+    const res = await authorizedFetch(`${API_BASE}/admin/translate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
       body: JSON.stringify({ text: trimmed }),
     });
 
     if (res.ok) {
-      const data = await res.json();
-      if (fieldType === 'description' && data?.si && data?.ta) {
-        // For descriptions, if the text is a short known phrase like "Yamaha Genuine Parts",
-        // prefer the natural motorbike glossary if it translated the core words; otherwise use neural output.
-        const hasRemainingEnglishWords = /[a-zA-Z]{4,}/.test(
+      const json = await res.json();
+      const data = json?.data || json;
+      if (fieldType === 'description' && (data?.si || data?.ta)) {
+        // For descriptions, prefer full neural translation whenever sentences contain
+        // normal English words not covered by the short spare-parts glossary.
+        const hasRemainingEnglishWords = /[a-zA-Z]{3,}/.test(
           instant.si.replace(/\([A-Za-z0-9\s/-]+\)/g, '')
         );
         return {
-          si: hasRemainingEnglishWords ? data.si : instant.si,
-          ta: hasRemainingEnglishWords ? data.ta : instant.ta,
+          si: hasRemainingEnglishWords && data?.si ? data.si : instant.si,
+          ta: hasRemainingEnglishWords && data?.ta ? data.ta : instant.ta,
         };
       }
 

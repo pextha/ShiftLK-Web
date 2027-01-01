@@ -1,5 +1,6 @@
 import { prisma } from '../../lib/prisma';
 import { toPublicProductDto, PublicProductDto } from '../../utils/serializers';
+import { needsLocaleTranslation, translateTextToLocale } from '../../utils/translate';
 import { z } from 'zod';
 import { getProductsQuerySchema } from './products.schema';
 
@@ -188,6 +189,88 @@ export class ProductsService {
 
     if (!product || !product.isActive) {
       return null;
+    }
+
+    // Auto-heal untranslated Sinhala / Tamil descriptions (and names) for existing products
+    // and cache the translated copy in `product_translations` so future views are instant.
+    if (locale === 'si' || locale === 'ta') {
+      const enTrans = product.translations.find((t) => t.language === 'en');
+      const locTrans = product.translations.find((t) => t.language === locale);
+
+      if (enTrans) {
+        const shouldTranslateDesc = needsLocaleTranslation(
+          locTrans?.description,
+          enTrans.description,
+          locale
+        );
+        const shouldTranslateName = needsLocaleTranslation(
+          locTrans?.name,
+          enTrans.name,
+          locale
+        );
+
+        if (shouldTranslateDesc || shouldTranslateName) {
+          const [translatedName, translatedDesc] = await Promise.all([
+            shouldTranslateName
+              ? translateTextToLocale(enTrans.name, locale)
+              : Promise.resolve(null),
+            shouldTranslateDesc
+              ? translateTextToLocale(enTrans.description, locale)
+              : Promise.resolve(null),
+          ]);
+
+          const nextName = translatedName || locTrans?.name || enTrans.name;
+          const nextDesc = translatedDesc || locTrans?.description || enTrans.description;
+
+          if (translatedName || translatedDesc) {
+            try {
+              const saved = await prisma.productTranslation.upsert({
+                where: {
+                  productId_language: {
+                    productId: product.id,
+                    language: locale,
+                  },
+                },
+                create: {
+                  productId: product.id,
+                  language: locale,
+                  name: nextName,
+                  description: nextDesc,
+                },
+                update: {
+                  name: nextName,
+                  description: nextDesc,
+                },
+              });
+
+              const idx = product.translations.findIndex((t) => t.language === locale);
+              if (idx >= 0) {
+                product.translations[idx] = saved;
+              } else {
+                product.translations.push(saved);
+              }
+            } catch {
+              // Non-fatal: still return the translated text in memory if DB write fails
+              const idx = product.translations.findIndex((t) => t.language === locale);
+              if (idx >= 0) {
+                product.translations[idx] = {
+                  ...product.translations[idx],
+                  name: nextName,
+                  description: nextDesc,
+                };
+              } else {
+                product.translations.push({
+                  id: `tmp-${locale}`,
+                  productId: product.id,
+                  language: locale,
+                  name: nextName,
+                  description: nextDesc,
+                });
+              }
+            }
+          }
+        }
+      }
     }
 
     return toPublicProductDto(product, locale);

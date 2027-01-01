@@ -27,6 +27,7 @@ import adminAnalyticsRoutes from './modules/analytics/analytics.routes';
 import adminAuditRoutes from './modules/audit/audit.routes';
 import adminUsersRoutes from './modules/users/users.routes';
 import adminSettingsRoutes from './modules/settings/settings.routes';
+import adminTranslateRoutes from './modules/translate/translate.routes';
 import uploadsRoutes from './modules/uploads/uploads.routes';
 
 const app = express();
@@ -135,6 +136,7 @@ app.use('/api/v1/admin/analytics', adminAnalyticsRoutes);
 app.use('/api/v1/admin/audit-logs', adminAuditRoutes);
 app.use('/api/v1/admin/users', adminUsersRoutes);
 app.use('/api/v1/admin/settings', adminSettingsRoutes);
+app.use('/api/v1/admin/translate', adminTranslateRoutes);
 app.use('/api/v1', uploadsRoutes);
 
 // 404 handler for unknown routes
