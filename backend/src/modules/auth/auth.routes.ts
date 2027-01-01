@@ -9,7 +9,7 @@ const router = Router();
 
 router.post('/login', authLimiter, validateBody(loginSchema), authController.login);
 router.post('/refresh', validateBody(refreshSchema), authController.refreshToken);
-router.post('/logout', requireAuth, authController.logout);
+router.post('/logout', authController.logout);
 router.post('/change-password', requireAuth, validateBody(changePasswordSchema), authController.changePassword);
 router.get('/me', requireAuth, authController.getMe);
 

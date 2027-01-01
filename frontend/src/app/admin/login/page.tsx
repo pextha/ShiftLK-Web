@@ -19,9 +19,17 @@ function LoginForm() {
   const [error, setError] = useState('');
 
   const rawRedirect = searchParams.get('redirect');
+  const reason = searchParams.get('reason');
   const redirectUrl = rawRedirect
     ? (rawRedirect.startsWith('/admin') ? rawRedirect : `/admin${rawRedirect.startsWith('/') ? '' : '/'}${rawRedirect}`)
     : '/admin/dashboard';
+
+  const sessionNotice =
+    reason === 'idle'
+      ? 'You were automatically signed out after 30 minutes of inactivity. Sign in again to continue.'
+      : reason === 'expired'
+      ? 'Your admin session expired. Please sign in again to continue.'
+      : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,6 +74,14 @@ function LoginForm() {
               Internal store administration & real-time inventory management
             </p>
           </div>
+
+          {/* Session Timeout / Expiry Notice */}
+          {sessionNotice && !error && (
+            <div className="mb-6 p-4 bg-amber-950/60 border border-amber-700/70 rounded-2xl flex items-start gap-3 text-amber-200 text-xs animate-in fade-in">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+              <div className="flex-1">{sessionNotice}</div>
+            </div>
+          )}
 
           {/* Error Message */}
           {error && (

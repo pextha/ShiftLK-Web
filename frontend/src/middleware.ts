@@ -74,8 +74,10 @@ export function middleware(request: NextRequest) {
   // 2. Admin Routes Protection (/admin/*)
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     const accessToken = request.cookies.get('access_token')?.value;
+    const refreshToken = request.cookies.get('refresh_token')?.value;
+    const hasSession = Boolean(accessToken || refreshToken);
 
-    // Login page: if already logged in, redirect to dashboard
+    // Login page: if already logged in with active access_token, redirect to dashboard
     if (pathname === '/admin/login') {
       if (accessToken) {
         return NextResponse.redirect(new URL('/admin/dashboard', request.url));
@@ -83,16 +85,17 @@ export function middleware(request: NextRequest) {
       return NextResponse.next();
     }
 
-    // Root /admin: redirect to dashboard if logged in, otherwise login
+    // Root /admin: redirect to dashboard if session exists, otherwise login
     if (pathname === '/admin') {
-      if (accessToken) {
+      if (hasSession) {
         return NextResponse.redirect(new URL('/admin/dashboard', request.url));
       }
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
 
-    // Protected admin pages: require access_token
-    if (!accessToken) {
+    // Protected admin pages: allow when either access_token or refresh_token exists
+    // (AuthProvider / apiClient will silently refresh access_token if expired)
+    if (!hasSession) {
       const loginUrl = new URL('/admin/login', request.url);
       if (pathname !== '/admin/dashboard') {
         loginUrl.searchParams.set('redirect', pathname);

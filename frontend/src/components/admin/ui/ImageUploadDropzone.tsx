@@ -15,6 +15,7 @@ import {
   Link as LinkIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { authorizedFetch } from '@/lib/api-client';
 import { resolveProductImageUrl } from '@/lib/utils/image';
 import { Button } from '@/components/ui/button';
 
@@ -82,9 +83,8 @@ export function ImageUploadDropzone({
         });
       }
 
-      const res = await fetch(endpoint, {
+      const res = await authorizedFetch(endpoint, {
         method: 'POST',
-        credentials: 'include',
         body: requestFormData,
       });
 

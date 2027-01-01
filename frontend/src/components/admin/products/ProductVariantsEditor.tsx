@@ -16,6 +16,7 @@ import {
   Check,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { authorizedFetch } from '@/lib/api-client';
 import { resolveProductImageUrl } from '@/lib/utils/image';
 import { Button } from '@/components/ui/button';
 
@@ -114,9 +115,8 @@ export function ProductVariantsEditor({
           batch.forEach((f) => formData.append('files', f));
         }
 
-        const res = await fetch(endpoint, {
+        const res = await authorizedFetch(endpoint, {
           method: 'POST',
-          credentials: 'include',
           body: formData,
         });
         const json = await res.json().catch(() => null);
@@ -169,9 +169,8 @@ export function ProductVariantsEditor({
       formData.append('folder', 'products');
       formData.append('file', file);
 
-      const res = await fetch(`${apiUrl}/admin/uploads`, {
+      const res = await authorizedFetch(`${apiUrl}/admin/uploads`, {
         method: 'POST',
-        credentials: 'include',
         body: formData,
       });
       const json = await res.json().catch(() => null);
